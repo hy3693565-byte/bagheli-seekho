@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>बघेली शिक्षा — छोटा कोर्स</title>
+<style>
+  :root{
+    --bg:#fbf5e9; --card:#ffffff; --ink:#2b2118; --muted:#7a6a58;
+    --accent:#1f6f43; --accent2:#e8852e; --line:#e8dcc8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans Devanagari","Mangal","Nirmala UI",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55; -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:14px 14px 30px}
+  header.top{padding:14px 4px 6px}
+  h1{margin:0;font-size:26px;letter-spacing:.2px}
+  .sub{margin:2px 0 0;color:var(--muted);font-size:14px}
+  nav.tabs{display:flex;gap:6px;margin:12px 0 10px;position:sticky;top:0;z-index:5;
+    background:var(--bg);padding:6px 0}
+  nav.tabs button{
+    flex:1;padding:9px 4px;border:1px solid var(--line);background:var(--card);
+    color:var(--ink);border-radius:10px;font:inherit;font-size:14px;cursor:pointer;
+  }
+  nav.tabs button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  section.tab{display:none}
+  section.tab.show{display:block}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .chip{
+    border:1px solid var(--line);background:var(--card);border-radius:999px;
+    padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)
+  }
+  .chip.active{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:700}
+  .catdesc{color:var(--muted);font-size:13px;margin:2px 0 10px}
+  .word{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start
+  }
+  .word .main{flex:1;min-width:0}
+  .w{font-size:19px;font-weight:700}
+  .r{color:var(--muted);font-size:13px;margin-left:6px;font-weight:400}
+  .h{font-size:15px;margin-top:1px}
+  .ex{font-size:13px;color:var(--muted);margin-top:2px}
+  .spk{
+    flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
+    background:var(--bg);cursor:pointer;font-size:16px;line-height:1
+  }
+  .spk:active{transform:scale(.95)}
+  .proverb{background:#fff7e6;border:1px dashed var(--accent2);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}
+  .proverb b{display:block;font-size:16px}
+
+  /* flashcards */
+  .fc-stage{perspective:1000px;margin:10px 0}
+  .fc{
+    position:relative;width:100%;min-height:200px;cursor:pointer;
+    transform-style:preserve-3d;transition:transform .35s
+  }
+  .fc.flipped{transform:rotateY(180deg)}
+  .fc .face{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:16px;text-align:center
+  }
+  .fc .back{transform:rotateY(180deg);background:#f2fbf5}
+  .fc .big{font-size:30px;font-weight:800}
+  .fc .small{color:var(--muted);font-size:14px;margin-top:6px}
+  .fc-controls{display:flex;gap:8px;margin-top:10px}
+  .btn{
+    flex:1;padding:11px 10px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);font:inherit;font-size:15px;cursor:pointer;color:var(--ink)
+  }
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .btn.done{background:#dff3e6;border-color:var(--accent);color:var(--accent);font-weight:700}
+  .fc-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:8px}
+
+  /* quiz */
+  .qbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .qnum{color:var(--muted);font-size:13px}
+  .qtext{font-size:20px;font-weight:700;margin:6px 0 12px}
+  .opts{display:grid;gap:8px}
+  .opt{
+    padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);
+    font:inherit;font-size:17px;text-align:left;cursor:pointer;color:var(--ink)
+  }
+  .opt.correct{background:#dff3e6;border-color:var(--accent);font-weight:700}
+  .opt.wrong{background:#fde4e1;border-color:#c0392b}
+  .feedback{min-height:22px;font-size:14px;margin-top:10px}
+  .score{font-size:22px;font-weight:800;margin:6px 0}
+  .center{text-align:center}
+
+  /* progress */
+  .prow{margin:10px 0}
+  .prow .lbl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+  .bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);width:0}
+  .total{font-size:15px;margin:4px 0 12px}
+  .note{font-size:12.5px;color:var(--muted);margin-top:14px}
+  footer{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>बघेली शिक्षा</h1>
+    <p class="sub">बघेलखंड की बोली सीखो — शब्द, वाक्य, कार्ड और क्विज़</p>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="seekho" class="active">सीखो</button>
+    <button data-tab="cards">कार्ड</button>
+    <button data-tab="quiz">क्विज़</button>
+    <button data-tab="progress">प्रगति</button>
+  </nav>
+
+  <main>
+    <section class="tab show" id="tab-seekho">
+      <div class="chips" id="chips"></div>
+      <p class="catdesc" id="catdesc"></p>
+      <div id="wordlist"></div>
+      <div class="proverb" id="proverb"></div>
+    </section>
+
+    <section class="tab" id="tab-cards">
+      <div class="fc-stage">
+        <div class="fc" id="fc">
+          <div class="face front">
+            <div class="big" id="fcWord">—</div>
+            <div class="small" id="fcRom"></div>
+            <div class="small">(टैप करके अर्थ देखो)</div>
+          </div>
+          <div class="face back">
+            <div class="big" id="fcBack" style="font-size:22px">—</div>
+            <div class="small" id="fcEx"></div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-controls">
+        <button class="btn" id="fcPrev">◀ पहले वाला</button>
+        <button class="btn primary" id="fcKnow">याद हो गया ✓</button>
+        <button class="btn" id="fcNext">अगला ▶</button>
+      </div>
+      <div class="fc-meta"><span id="fcCount"></span><span id="fcCat"></span></div>
+    </section>
+
+    <section class="tab" id="tab-quiz">
+      <div id="quizStart">
+        <p class="catdesc">हिंदी अर्थ देखकर सही बघेली शब्द चुनो। 8 सवाल आएँगे।</p>
+        <button class="btn primary" id="startQuiz">क्विज़ शुरू करो</button>
+      </div>
+      <div id="quizBox" class="qbox" hidden>
+        <div class="qnum" id="qNum"></div>
+        <div class="qtext" id="qText"></div>
+        <div class="opts" id="qOpts"></div>
+        <div class="feedback" id="qFeedback"></div>
+      </div>
+      <div id="quizEnd" class="qbox center" hidden>
+        <div class="score" id="qScore"></div>
+        <p class="catdesc" id="qMsg"></p>
+        <button class="btn primary" id="againQuiz">फिर से खेलो</button>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-progress">
+      <p class="total" id="totalLine"></p>
+      <div id="progBars"></div>
+      <button class="btn" id="resetBtn">प्रगति मिटाओ</button>
+      <p class="note">शब्द स्रोत: बघेली–हिंदी शब्दकोश (विक्षनरी) और Bharat Sangraha की बघेलखंड सामग्री। बोली में गाँव-क्षेत्र के हिसाब से फ़र्क होता है — जो सुनो, उसे ही अपनाओ।</p>
+    </section>
+  </main>
+
+  <footer>बघेली शिक्षा · v1 · 24 दिसंबर 2026</footer>
+</div>
+
+<script>
+const DATA = [
+  {
+    id: "abhi", title: "अभिवादन", desc: "मिलने-बोलने के छोटे वाक्य।",
+    items: [
+      {w:"का हो?", r:"ka ho", h:"क्या हाल है? (अभिवादन)", ex:"बघेली में बात शुरू करने का आम तरीका।"},
+      {w:"का हो, कहाँ जात अह?", r:"ka ho, kahan jaat ah", h:"क्या हाल, कहाँ जा रहे हो?", ex:"अह = है (पूर्वी हिंदी रूप)।"},
+      {w:"हम ठीक हौं", r:"ham theek haun", h:"मैं ठीक हूँ", ex:""},
+      {w:"तोर नाव का अहै?", r:"tor naav ka ahai", h:"तुम्हारा नाम क्या है?", ex:"अहै = है।"},
+      {w:"मोर नाव ... अहै", r:"mor naav ... ahai", h:"मेरा नाम ... है", ex:""},
+      {w:"आय तो", r:"aay to", h:"सही तो है / ठीक कहते हो", ex:""},
+      {w:"अई", r:"ai", h:"आइए / आएगा", ex:""},
+      {w:"जई", r:"jai", h:"जाइए / जाओ", ex:""}
+    ]
+  },
+  {
+    id: "vyakaran", title: "व्याकरण की चाबी", desc: "जो शब्द बघेली को बघेली बनाते हैं।",
+    items: [
+      {w:"अहै", r:"ahai", h:"है", ex:"बुंदेली में 'है' ही चलता है; बघेली में 'अहै'।"},
+      {w:"रहै", r:"rahai", h:"था / रहता है", ex:""},
+      {w:"जइसन", r:"jaisan", h:"जैसा", ex:""},
+      {w:"अइसन", r:"aisan", h:"ऐसा", ex:""},
+      {w:"हम", r:"ham", h:"मैं", ex:"हम आज बजार जात हौं = मैं आज बाज़ार जा रहा हूँ।"},
+      {w:"तुँय", r:"tuy", h:"तुम", ex:""},
+      {w:"तोर", r:"tor", h:"तुम्हारा", ex:""},
+      {w:"-ब", r:"-ab", h:"क्रिया का '-ना' रूप", ex:"जोतब = जोतना, करब = करना।"},
+      {w:"अइहैं", r:"aihain", h:"आएँगे", ex:""},
+      {w:"जइहैं", r:"jaihain", h:"जाएँगे", ex:""}
+    ]
+  },
+  {
+    id: "roz", title: "रोज़ के शब्द", desc: "हिंदी जैसे ही, पर बोलने में अपने।",
+    items: [
+      {w:"घर", r:"ghar", h:"घर", ex:""},
+      {w:"पानी", r:"pani", h:"पानी", ex:""},
+      {w:"हाथ", r:"haath", h:"हाथ", ex:""},
+      {w:"दिन", r:"din", h:"दिन", ex:""},
+      {w:"रात", r:"raat", h:"रात", ex:""},
+      {w:"आग", r:"aag", h:"आग", ex:""},
+      {w:"पेड़", r:"ped", h:"पेड़", ex:""},
+      {w:"उमिर", r:"umir", h:"उम्र", ex:""}
+    ]
+  },
+  {
+    id: "gaon", title: "गाँव-खेती", desc: "बघेलखंड के खेत, जंगल और रीति के शब्द।",
+    items: [
+      {w:"भाजी", r:"bhaji", h:"साग-भाजी (जंगल से चुनी जाने वाली)", ex:""},
+      {w:"कोठा", r:"kotha", h:"पत्थर की बाड़ वाला पशु-घर", ex:""},
+      {w:"खार", r:"khaar", h:"गाँव के बाहर का खेत", ex:""},
+      {w:"घाट", r:"ghaat", h:"नदी किनारे की सीढ़ी / ढलान", ex:""},
+      {w:"धार", r:"dhaar", h:"ऊँची ज़मीन से गिरती नदी", ex:""},
+      {w:"महुआ", r:"mahua", h:"महुआ का फूल — खाने-पीने में", ex:""},
+      {w:"डोरिया", r:"doriya", h:"महुआ का बीज — तेल के लिए", ex:""},
+      {w:"करम", r:"karam", h:"करम का पेड़, करम पूजा और उसका नाच", ex:""},
+      {w:"मांदर", r:"mandar", h:"करम नाच में बजने वाला ढोल", ex:""},
+      {w:"गोदना", r:"godna", h:"गोदना (टैटू)", ex:""},
+      {w:"बरेजा", r:"bareja", h:"पान की बाड़ी", ex:""}
+    ]
+  },
+  {
+    id: "kriya", title: "क्रिया-शब्द", desc: "काम के शब्द — '-ब' लगाकर।",
+    items: [
+      {w:"जोतब", r:"jotab", h:"खेत जोतना", ex:""},
+      {w:"करब", r:"karab", h:"करना", ex:"इड्ड करब = ज़िद करना।"},
+      {w:"जकब", r:"jakab", h:"दबना, डर लगना", ex:""},
+      {w:"अई", r:"ai", h:"आना / आएगा", ex:""},
+      {w:"जई", r:"jai", h:"जाना / जाओ", ex:""},
+      {w:"जइहेय", r:"jaihey", h:"जाओगे", ex:""}
+    ]
+  },
+  {
+    id: "meetha", title: "मीठे शब्द", desc: "बोली के निराले शब्द, अर्थ के साथ।",
+    items: [
+      {w:"जुगाड़", r:"jugaad", h:"जोड़-गाँठ से उपाय निकालना", ex:""},
+      {w:"उराव", r:"uraav", h:"शौक, उत्साह", ex:""},
+      {w:"इड्ड", r:"idd", h:"ज़िद, हठ", ex:""},
+      {w:"जकीरा", r:"jakeera", h:"राजा-रजवाड़ों का घर", ex:""},
+      {w:"जगहर", r:"jagar", h:"रात भर का जागरण", ex:""},
+      {w:"अइन-अइन", r:"ain-ain", h:"अच्छा-अच्छा, सुंदर-सुंदर", ex:""},
+      {w:"आद", r:"aad", h:"अदरक", ex:""},
+      {w:"उरदा", r:"urda", h:"उड़द दाल", ex:""}
+    ]
+  }
+];
+
+const PROVERB = {
+  w: "जेहि के पैर न फटे बिवई, सो का जाने पीर परई",
+  r: "jehi ke pair na phate bivai, so ka jaane peer parai",
+  h: "जिसके पैर कभी फटे नहीं, वह दूसरे का दर्द क्या जाने।"
+};
+
+const ALL = [];
+DATA.forEach(c => c.items.forEach(it => ALL.push({...it, cat:c.id, catTitle:c.title, key:c.id+"|"+it.w})));
+
+const LS = "bagheli-seekho-v1";
+let learned = new Set();
+try { learned = new Set(JSON.parse(localStorage.getItem(LS) || "[]")); } catch(e) { learned = new Set(); }
+function saveLearned(){ try { localStorage.setItem(LS, JSON.stringify([...learned])); } catch(e){} }
+
+/* ---------- speech ---------- */
+const canSpeak = ("speechSynthesis" in window);
+function speak(text){
+  if(!canSpeak) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "hi-IN"; u.rate = 0.9;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------- tabs ---------- */
+const tabs = document.querySelectorAll("#tabs button");
+tabs.forEach(b => b.addEventListener("click", () => {
+  tabs.forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("show", s.id === "tab-" + b.dataset.tab));
+  if(b.dataset.tab === "progress") renderProgress();
+}));
+
+/* ---------- seekho ---------- */
+let curCat = DATA[0].id;
+const chipsEl = document.getElementById("chips");
+const wordlistEl = document.getElementById("wordlist");
+const catdescEl = document.getElementById("catdesc");
+
+function renderChips(){
+  chipsEl.innerHTML = "";
+  DATA.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip" + (c.id === curCat ? " active" : "");
+    b.textContent = c.title;
+    b.addEventListener("click", () => { curCat = c.id; renderChips(); renderWords(); });
+    chipsEl.appendChild(b);
+  });
+}
+function renderWords(){
+  const cat = DATA.find(c => c.id === curCat);
+  catdescEl.textContent = cat.desc;
+  wordlistEl.innerHTML = "";
+  cat.items.forEach(it => {
+    const key = cat.id + "|" + it.w;
+    const div = document.createElement("div");
+    div.className = "word";
+    const main = document.createElement("div");
+    main.className = "main";
+    const w = document.createElement("div");
+    w.innerHTML = '<span class="w"></span><span class="r"></span>';
+    w.querySelector(".w").textContent = it.w;
+    w.querySelector(".r").textContent = it.r;
+    main.appendChild(w);
+    const h = document.createElement("div");
+    h.className = "h"; h.textContent = it.h;
+    main.appendChild(h);
+    if(it.ex){
+      const ex = document.createElement("div");
+      ex.className = "ex"; ex.textContent = it.ex;
+      main.appendChild(ex);
+    }
+    div.appendChild(main);
+    if(canSpeak){
+      const sp = document.createElement("button");
+      sp.className = "spk"; sp.setAttribute("aria-label", "सुनो"); sp.textContent = "🔊";
+      sp.addEventListener("click", () => speak(it.w));
+      div.appendChild(sp);
+    }
+    wordlistEl.appendChild(div);
+  });
+  document.getElementById("proverb").innerHTML = "";
+  const p = document.getElementById("proverb");
+  const b = document.createElement("b"); b.textContent = PROVERB.w;
+  p.appendChild(b);
+  const r = document.createElement("div"); r.style.fontSize = "13px"; r.style.color = "#7a6a58"; r.textContent = PROVERB.r;
+  p.appendChild(r);
+  const m = document.createElement("div"); m.textContent = PROVERB.h;
+  p.appendChild(m);
+}
+renderChips();
+renderWords();
+
+/* ---------- flashcards ---------- */
+let fcIdx = 0;
+const fcEl = document.getElementById("fc");
+const fcWord = document.getElementById("fcWord");
+const fcRom = document.getElementById("fcRom");
+const fcBack = document.getElementById("fcBack");
+const fcEx = document.getElementById("fcEx");
+const fcCount = document.getElementById("fcCount");
+const fcCat = document.getElementById("fcCat");
+const fcKnow = document.getElementById("fcKnow");
+
+function showCard(){
+  const it = ALL[fcIdx];
+  fcEl.classList.remove("flipped");
+  fcWord.textContent = it.w;
+  fcRom.textContent = it.r;
+  fcBack.textContent = it.h;
+  fcEx.textContent = it.ex || "";
+  fcCount.textContent = (fcIdx + 1) + " / " + ALL.length;
+  fcCat.textContent = it.catTitle;
+  fcKnow.classList.toggle("done", learned.has(it.key));
+  fcKnow.textContent = learned.has(it.key) ? "याद है ✓" : "याद हो गया ✓";
+  fcKnow.dataset.key = it.key;
+}
+fcEl.addEventListener("click", () => {
+  fcEl.classList.toggle("flipped");
+  if(fcEl.classList.contains("flipped")) speak(ALL[fcIdx].w);
+});
+document.getElementById("fcPrev").addEventListener("click", () => { fcIdx = (fcIdx - 1 + ALL.length) % ALL.length; showCard(); });
+document.getElementById("fcNext").addEventListener("click", () => { fcIdx = (fcIdx + 1) % ALL.length; showCard(); });
+fcKnow.addEventListener("click", () => {
+  const key = fcKnow.dataset.key;
+  if(learned.has(key)) learned.delete(key); else learned.add(key);
+  saveLearned(); showCard();
+});
+showCard();
+
+/* ---------- quiz ---------- */
+let quiz = [], qi = 0, score = 0, answered = false;
+const quizStart = document.getElementById("quizStart");
+const quizBox = document.getElementById("quizBox");
+const quizEnd = document.getElementById("quizEnd");
+const qNum = document.getElementById("qNum");
+const qText = document.getElementById("qText");
+const qOpts = document.getElementById("qOpts");
+const qFeedback = document.getElementById("qFeedback");
+
+function shuffle(a){ a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function startQuiz(){
+  quiz = shuffle(ALL).slice(0, 8); qi = 0; score = 0; answered = false;
+  quizStart.hidden = true; quizEnd.hidden = true; quizBox.hidden = false;
+  showQ();
+}
+function showQ(){
+  const it = quiz[qi];
+  answered = false;
+  qNum.textContent = "सवाल " + (qi + 1) + " / " + quiz.length;
+  qText.textContent = it.h;
+  qFeedback.textContent = "";
+  qOpts.innerHTML = "";
+  const pool = ALL.filter(x => x.key !== it.key);
+  const wrong = shuffle(pool).slice(0, 3);
+  const opts = shuffle([it, ...wrong]);
+  opts.forEach(o => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = o.w;
+    b.addEventListener("click", () => answer(b, o, it));
+    qOpts.appendChild(b);
+  });
+}
+function answer(btn, chosen, correct){
+  if(answered) return;
+  answered = true;
+  const ok = chosen.key === correct.key;
+  if(ok){ score++; learned.add(correct.key); saveLearned(); }
+  [...qOpts.children].forEach(b => {
+    if(b.textContent === correct.w) b.classList.add("correct");
+    else if(b === btn) b.classList.add("wrong");
+  });
+  qFeedback.textContent = ok ? "सही! " + correct.w + " = " + correct.h : "सही जवाब: " + correct.w + " (" + correct.r + ")";
+  qFeedback.style.color = ok ? "#1f6f43" : "#c0392b";
+  setTimeout(() => {
+    qi++;
+    if(qi < quiz.length) showQ(); else endQuiz();
+  }, ok ? 700 : 1300);
+}
+function endQuiz(){
+  quizBox.hidden = true; quizEnd.hidden = false;
+  document.getElementById("qScore").textContent = "स्कोर: " + score + " / " + quiz.length;
+  document.getElementById("qMsg").textContent = score >= 7 ? "बहुत बढ़िया! बघेली पकड़ में आ रही है।" : score >= 4 ? "ठीक है — एक बार फिर कार्ड देख लो।" : "कोई बात नहीं, सीखो टैब से शुरू करो।";
+}
+document.getElementById("startQuiz").addEventListener("click", startQuiz);
+document.getElementById("againQuiz").addEventListener("click", () => { quizEnd.hidden = true; startQuiz(); });
+
+/* ---------- progress ---------- */
+function renderProgress(){
+  const total = ALL.length, done = ALL.filter(x => learned.has(x.key)).length;
+  document.getElementById("totalLine").textContent = "याद हुए शब्द: " + done + " / " + total;
+  const bars = document.getElementById("progBars");
+  bars.innerHTML = "";
+  DATA.forEach(c => {
+    const t = c.items.length;
+    const d = c.items.filter(it => learned.has(c.id + "|" + it.w)).length;
+    const row = document.createElement("div");
+    row.className = "prow";
+    row.innerHTML = '<div class="lbl"><span></span><span></span></div><div class="bar"><i></i></div>';
+    row.querySelectorAll(".lbl span")[0].textContent = c.title;
+    row.querySelectorAll(".lbl span")[1].textContent = d + " / " + t;
+    row.querySelector("i").style.width = (t ? (d / t * 100) : 0) + "%";
+    bars.appendChild(row);
+  });
+}
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if(confirm("सारी प्रगति मिट जाएगी। आगे बढ़ें?")){
+    learned = new Set(); saveLearned(); renderProgress(); showCard();
+  }
+});
+renderProgress();
+</script>
+</body>
+</html>
