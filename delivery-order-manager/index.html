@@ -7,7 +7,9 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f6fb;color:#14202e;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-header{background:#1f4e79;color:#fff;padding:14px 16px}
+header{background:#1f4e79;color:#fff;padding:14px 16px;position:relative}
+.login-wrap{position:fixed;inset:0;background:#f2f6fb;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.login-wrap .card{width:100%;max-width:380px;margin:0}
 header h1{margin:0;font-size:18px;font-weight:700}
 header p{margin:2px 0 0;font-size:12px;opacity:.85}
 nav{display:flex;background:#fff;border-bottom:1px solid #d7e0ea;position:sticky;top:0;z-index:5}
@@ -41,7 +43,7 @@ h2{font-size:16px;margin:4px 0 8px}
 </style>
 </head>
 <body>
-<header><h1>Delivery Order Manager</h1><p>Offline app · data phone me hi save hota hai</p></header>
+<header><h1>Delivery Order Manager</h1><p>Login ke baad data sabhi phones par ek jaisa</p><button id="logout-btn" class="small" style="position:absolute;right:12px;top:14px;display:none" onclick="doLogout()">Logout</button></header>
 <nav>
 <button data-tab="orders" class="active">Orders</button>
 <button data-tab="partners">Partners</button>
@@ -95,11 +97,23 @@ h2{font-size:16px;margin:4px 0 8px}
 </section>
 </main>
 
+<div id="login-screen" class="login-wrap">
+  <div class="card">
+    <h2>Login</h2>
+    <p class="muted">Email aur password se login karo — data sabhi phones par ek jaisa rahega.</p>
+    <label>Email</label><input id="l-email" type="email" autocomplete="username">
+    <label>Password</label><input id="l-pass" type="password" autocomplete="current-password">
+    <button class="primary" onclick="doLogin()">Login</button>
+    <button class="small" style="margin-top:8px" onclick="doSignup()">Naya account banao</button>
+    <p id="login-msg" class="muted"></p>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY='delivery_mgr_v1';
 let state=loadState();
 function loadState(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return {partners:[],orders:[],oseq:1,pseq:1,commission:10};}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function save(){localStorage.setItem(KEY,JSON.stringify(state)); if(sb&&loggedIn){ clearTimeout(pushTimer); pushTimer=setTimeout(pushCloud,600); } }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function waNum(p){let d=String(p||'').replace(/\D/g,'');if(d.length===10)d='91'+d;return d;}
 function openWa(phone,text){const n=waNum(phone);if(!n){alert('WhatsApp number nahi hai');return;}window.open('https://wa.me/'+n+'?text='+encodeURIComponent(text),'_blank');}
@@ -224,8 +238,58 @@ function renderHisab(){
     '<p class="muted">Commission '+pct+'% · Aapki kamai: ₹'+totalCom+'</p></div>';
 }
 
-renderOrders();
-renderPartners();
+const SB_URL='https://whgtmbzubqucktkmgauk.supabase.co';
+const SB_KEY='sb_publishable__S1K_B6A5SJBh8GYq-HQXw_fXFiobiY';
+let sb=null, loggedIn=false, pushTimer=null;
+try{ if(window.supabase && window.supabase.createClient) sb=window.supabase.createClient(SB_URL,SB_KEY); }catch(e){ sb=null; }
+
+function renderAll(){ renderOrders(); renderPartners(); renderHisab(); }
+async function pushCloud(){
+  if(!sb||!loggedIn) return;
+  const {error}=await sb.from('delivery_state').upsert({id:1,data:state,updated_at:new Date().toISOString()});
+  if(error) console.warn('cloud save:',error.message);
+}
+async function loadCloud(){
+  const {data,error}=await sb.from('delivery_state').select('data').eq('id',1).maybeSingle();
+  if(error){ console.warn('cloud load:',error.message); return; }
+  if(data&&data.data&&Object.keys(data.data).length){
+    state=data.data;
+    if(state.commission==null) state.commission=10;
+    localStorage.setItem(KEY,JSON.stringify(state));
+    renderAll();
+  }
+}
+function showLogin(msg){ $('login-screen').style.display='flex'; $('login-msg').textContent=msg||''; }
+function hideLogin(){ $('login-screen').style.display='none'; $('logout-btn').style.display='inline-block'; }
+
+async function doLogin(){
+  if(!sb){ showLogin('Internet nahi hai — baad me try karo'); return; }
+  const email=$('l-email').value.trim(), pass=$('l-pass').value;
+  if(!email||!pass){ showLogin('Email aur password dono daalo'); return; }
+  const {error}=await sb.auth.signInWithPassword({email,password:pass});
+  if(error){ showLogin(error.message); return; }
+  loggedIn=true; hideLogin(); await loadCloud();
+}
+async function doSignup(){
+  if(!sb){ showLogin('Internet nahi hai — baad me try karo'); return; }
+  const email=$('l-email').value.trim(), pass=$('l-pass').value;
+  if(!email||pass.length<6){ showLogin('Email aur 6+ akshar ka password daalo'); return; }
+  const {error}=await sb.auth.signUp({email,password:pass});
+  if(error){ showLogin(error.message); return; }
+  showLogin('Account ban gaya — ab Login dabao (email confirm karna ho to inbox dekho).');
+}
+async function doLogout(){
+  if(sb) await sb.auth.signOut();
+  loggedIn=false; $('logout-btn').style.display='none'; showLogin('Logout ho gaya');
+}
+async function initAuth(){
+  if(!sb){ $('login-screen').style.display='none'; return; }
+  const {data}=await sb.auth.getSession();
+  if(data&&data.session){ loggedIn=true; hideLogin(); await loadCloud(); }
+  else showLogin('');
+}
+initAuth();
+renderAll();
 </script>
 </body>
 </html>
