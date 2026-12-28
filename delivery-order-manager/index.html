@@ -86,6 +86,10 @@ h2{font-size:16px;margin:4px 0 8px}
 </section>
 
 <section id="tab-hisab">
+  <div class="card">
+    <label>Commission (%) — har delivered order par</label>
+    <input id="c-pct" inputmode="decimal" onchange="setCommission(this.value)">
+  </div>
   <h2>Partner ka hisaab</h2>
   <div id="hisab-box"></div>
 </section>
@@ -94,7 +98,7 @@ h2{font-size:16px;margin:4px 0 8px}
 <script>
 const KEY='delivery_mgr_v1';
 let state=loadState();
-function loadState(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return {partners:[],orders:[],oseq:1,pseq:1};}
+function loadState(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return {partners:[],orders:[],oseq:1,pseq:1,commission:10};}
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function waNum(p){let d=String(p||'').replace(/\D/g,'');if(d.length===10)d='91'+d;return d;}
@@ -190,17 +194,27 @@ function renderPartners(){
 function togglePartner(id){const p=state.partners.find(x=>x.id===id);if(!p)return;p.status=p.status==='available'?'busy':'available';save();renderPartners();}
 function deletePartner(id){const p=state.partners.find(x=>x.id===id);if(!p)return;if(!confirm(p.name+' ko delete karna hai?'))return;state.partners=state.partners.filter(x=>x.id!==id);save();renderPartners();}
 
+function setCommission(v){
+  state.commission=parseFloat(v)||0; save(); renderHisab();
+}
+
 function renderHisab(){
   const box=$('hisab-box');
   const delivered=state.orders.filter(o=>o.status==='delivered');
+  const pct=(state.commission==null?10:state.commission);
+  const cp=$('c-pct'); if(cp) cp.value=pct;
   if(!state.partners.length){box.innerHTML='<div class="card muted">Pehle partner jodo.</div>';return;}
+  let total=0, totalCom=0;
   const rows=state.partners.map(p=>{
     const mine=delivered.filter(o=>o.partnerId===p.id);
     const amt=mine.reduce((s,o)=>s+o.amount,0);
-    return '<tr><td>'+esc(p.name)+'</td><td>'+mine.length+'</td><td>₹'+amt+'</td></tr>';
+    const com=Math.round(amt*pct/100);
+    total+=amt; totalCom+=com;
+    return '<tr><td>'+esc(p.name)+'</td><td>'+mine.length+'</td><td>₹'+amt+'</td><td>₹'+com+'</td></tr>';
   }).join('');
-  const total=delivered.reduce((s,o)=>s+o.amount,0);
-  box.innerHTML='<div class="card"><table><thead><tr><th>Partner</th><th>Delivery</th><th>Rupaye</th></tr></thead><tbody>'+rows+'</tbody></table><p class="muted">Kul delivered: '+delivered.length+' order · ₹'+total+'</p></div>';
+  box.innerHTML='<div class="card"><table><thead><tr><th>Partner</th><th>Delivery</th><th>Rupaye</th><th>Commission</th></tr></thead><tbody>'+rows+
+    '<tr><td><b>Kul</b></td><td><b>'+delivered.length+'</b></td><td><b>₹'+total+'</b></td><td><b>₹'+totalCom+'</b></td></tr></tbody></table>'+
+    '<p class="muted">Commission '+pct+'% · Aapki kamai: ₹'+totalCom+'</p></div>';
 }
 
 renderOrders();
