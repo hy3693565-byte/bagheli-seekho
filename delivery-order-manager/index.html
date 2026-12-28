@@ -23,6 +23,7 @@ input,select{width:100%;padding:10px;border:1px solid #c3cfdd;border-radius:8px;
 .row > div{flex:1}
 button.primary{background:#1f4e79;color:#fff;border:0;border-radius:8px;padding:11px 14px;font-size:15px;font-weight:700;width:100%;margin-top:10px;cursor:pointer}
 button.small{padding:8px 10px;border-radius:8px;border:1px solid #c3cfdd;background:#fff;font-size:13px;font-weight:600;cursor:pointer}
+button.small.primary{background:#1f4e79;color:#fff;border:0;width:auto;margin:0}
 button.green{background:#1c7c4a;color:#fff;border:0}
 button.red{color:#b3261e;border-color:#e2b6b2}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
@@ -130,7 +131,7 @@ function renderOrders(){
         :'<p class="muted">Koi partner Available nahi hai — Partners tab me status Available karo.</p>';
     }
     let btns='';
-    if(o.status==='new'||o.status==='onway') btns+='<button class="small primary" style="width:auto;margin:0" onclick="sendPartner('+o.id+')">Partner ko bhejo</button>';
+    if(o.status==='new'||o.status==='onway') btns+='<button class="small primary" onclick="sendPartner('+o.id+')">Partner ko bhejo</button>';
     if(o.status==='onway') btns+='<button class="small green" onclick="markDelivered('+o.id+')">Pahunch gaya</button>';
     if(o.status==='new'||o.status==='onway') btns+='<button class="small red" onclick="cancelOrder('+o.id+')">Cancel</button>';
     return '<div class="card">'+
