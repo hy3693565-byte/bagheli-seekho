@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery Order Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fb;color:#14202e;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#1f4e79;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:18px;font-weight:700}
+header p{margin:2px 0 0;font-size:12px;opacity:.85}
+nav{display:flex;background:#fff;border-bottom:1px solid #d7e0ea;position:sticky;top:0;z-index:5}
+nav button{flex:1;border:0;background:none;padding:12px 4px;font-size:14px;font-weight:600;color:#5a6b7d;cursor:pointer}
+nav button.active{color:#1f4e79;border-bottom:3px solid #1f4e79}
+main{max-width:720px;margin:0 auto;padding:12px}
+section{display:none}
+section.active{display:block}
+.card{background:#fff;border:1px solid #d7e0ea;border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:12px;font-weight:600;color:#44586d;margin:8px 0 2px}
+input,select{width:100%;padding:10px;border:1px solid #c3cfdd;border-radius:8px;font-size:15px;background:#fff}
+.row{display:flex;gap:8px}
+.row > div{flex:1}
+button.primary{background:#1f4e79;color:#fff;border:0;border-radius:8px;padding:11px 14px;font-size:15px;font-weight:700;width:100%;margin-top:10px;cursor:pointer}
+button.small{padding:8px 10px;border-radius:8px;border:1px solid #c3cfdd;background:#fff;font-size:13px;font-weight:600;cursor:pointer}
+button.green{background:#1c7c4a;color:#fff;border:0}
+button.red{color:#b3261e;border-color:#e2b6b2}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.new{background:#fff3cd;color:#7a5b00}
+.onway{background:#dbeafe;color:#1e4e8c}
+.delivered{background:#d9f2e3;color:#14663c}
+.cancelled{background:#fde2e1;color:#a1251d}
+.order-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.muted{color:#6a7c90;font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #e3eaf1;padding:8px 6px;text-align:left}
+th{color:#44586d;font-size:12px}
+h2{font-size:16px;margin:4px 0 8px}
+</style>
+</head>
+<body>
+<header><h1>Delivery Order Manager</h1><p>Offline app · data phone me hi save hota hai</p></header>
+<nav>
+<button data-tab="orders" class="active">Orders</button>
+<button data-tab="partners">Partners</button>
+<button data-tab="hisab">Hisaab</button>
+</nav>
+<main>
+<section id="tab-orders" class="active">
+  <div class="card">
+    <h2>Naya order</h2>
+    <form id="order-form">
+      <div class="row">
+        <div><label>Customer ka naam</label><input id="o-name" required></div>
+        <div><label>Phone</label><input id="o-phone" inputmode="tel" required></div>
+      </div>
+      <label>Address</label><input id="o-address">
+      <div class="row">
+        <div><label>Building</label><input id="o-building"></div>
+        <div><label>Saman</label><input id="o-item" required></div>
+      </div>
+      <label>Rupaye</label><input id="o-amount" inputmode="decimal">
+      <button class="primary" type="submit">Order jodo</button>
+    </form>
+  </div>
+  <h2>Orders</h2>
+  <div id="order-list"></div>
+</section>
+
+<section id="tab-partners">
+  <div class="card">
+    <h2>Naya partner</h2>
+    <form id="partner-form">
+      <label>Naam</label><input id="p-name" required>
+      <div class="row">
+        <div><label>WhatsApp number</label><input id="p-phone" inputmode="tel" required></div>
+        <div><label>Area</label><input id="p-area"></div>
+      </div>
+      <button class="primary" type="submit">Partner jodo</button>
+    </form>
+  </div>
+  <h2>Partner list</h2>
+  <div id="partner-list"></div>
+</section>
+
+<section id="tab-hisab">
+  <h2>Partner ka hisaab</h2>
+  <div id="hisab-box"></div>
+</section>
+</main>
+
+<script>
+const KEY='delivery_mgr_v1';
+let state=loadState();
+function loadState(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return {partners:[],orders:[],oseq:1,pseq:1};}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function waNum(p){let d=String(p||'').replace(/\D/g,'');if(d.length===10)d='91'+d;return d;}
+function openWa(phone,text){const n=waNum(phone);if(!n){alert('WhatsApp number nahi hai');return;}window.open('https://wa.me/'+n+'?text='+encodeURIComponent(text),'_blank');}
+function $(id){return document.getElementById(id);}
+
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  $('tab-'+b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='hisab') renderHisab();
+}));
+
+$('order-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const o={id:state.oseq++,name:$('o-name').value.trim(),phone:$('o-phone').value.trim(),address:$('o-address').value.trim(),building:$('o-building').value.trim(),item:$('o-item').value.trim(),amount:parseFloat($('o-amount').value)||0,partnerId:null,status:'new',createdAt:Date.now()};
+  state.orders.push(o); save(); e.target.reset(); renderOrders();
+});
+
+function partnerName(id){const p=state.partners.find(x=>x.id===id);return p?p.name:'';}
+
+function renderOrders(){
+  const box=$('order-list');
+  if(!state.orders.length){box.innerHTML='<div class="card muted">Abhi koi order nahi. Upar form se pehla order jodo.</div>';return;}
+  const list=[...state.orders].sort((a,b)=>b.id-a.id);
+  box.innerHTML=list.map(o=>{
+    const stLabel={new:'Naya',onway:'Raste me',delivered:'Pahunch gaya',cancelled:'Cancel'}[o.status];
+    const avail=state.partners.filter(p=>p.status==='available'||p.id===o.partnerId);
+    let sel='';
+    if(o.status==='new'||o.status==='onway'){
+      sel=avail.length
+        ?'<label>Partner</label><select id="sel-'+o.id+'">'+avail.map(p=>'<option value="'+p.id+'"'+(p.id===o.partnerId?' selected':'')+'>'+esc(p.name)+(p.area?' ('+esc(p.area)+')':'')+'</option>').join('')+'</select>'
+        :'<p class="muted">Koi partner Available nahi hai — Partners tab me status Available karo.</p>';
+    }
+    let btns='';
+    if(o.status==='new'||o.status==='onway') btns+='<button class="small primary" style="width:auto;margin:0" onclick="sendPartner('+o.id+')">Partner ko bhejo</button>';
+    if(o.status==='onway') btns+='<button class="small green" onclick="markDelivered('+o.id+')">Pahunch gaya</button>';
+    if(o.status==='new'||o.status==='onway') btns+='<button class="small red" onclick="cancelOrder('+o.id+')">Cancel</button>';
+    return '<div class="card">'+
+      '<div class="order-head"><b>#'+o.id+' '+esc(o.name)+'</b><span class="badge '+o.status+'">'+stLabel+'</span></div>'+
+      '<div class="muted">'+esc(o.phone)+(o.address?' · '+esc(o.address):'')+(o.building?' · '+esc(o.building):'')+'</div>'+
+      '<div>'+esc(o.item)+' · ₹'+o.amount+(o.partnerId?' · Partner: '+esc(partnerName(o.partnerId)):'')+'</div>'+
+      sel+
+      (btns?'<div class="actions">'+btns+'</div>':'')+
+      '</div>';
+  }).join('');
+}
+
+function sendPartner(id){
+  const o=state.orders.find(x=>x.id===id); if(!o) return;
+  const selEl=$('sel-'+id);
+  if(!selEl||!selEl.value){alert('Pehle partner chuno');return;}
+  o.partnerId=Number(selEl.value);
+  if(o.status==='new') o.status='onway';
+  save();
+  const msg='Naya order #'+o.id+'\nCustomer: '+o.name+'\nPhone: '+o.phone+'\nAddress: '+o.address+(o.building?' ('+o.building+')':'')+'\nSaman: '+o.item+'\nRupaye: ₹'+o.amount+'\nPahunchne par app me "Pahunch gaya" dabayein.';
+  const p=state.partners.find(x=>x.id===o.partnerId);
+  renderOrders();
+  if(p) openWa(p.phone,msg);
+}
+
+function markDelivered(id){
+  const o=state.orders.find(x=>x.id===id); if(!o) return;
+  o.status='delivered'; o.deliveredAt=Date.now(); save();
+  openWa(o.phone,'Namaste '+o.name+', aapka order ('+o.item+') pahunch gaya. Dhanyavaad!');
+  renderOrders();
+}
+
+function cancelOrder(id){
+  const o=state.orders.find(x=>x.id===id); if(!o) return;
+  if(!confirm('Order #'+id+' cancel karna hai?')) return;
+  o.status='cancelled'; save(); renderOrders();
+}
+
+$('partner-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  state.partners.push({id:state.pseq++,name:$('p-name').value.trim(),phone:$('p-phone').value.trim(),area:$('p-area').value.trim(),status:'available'});
+  save(); e.target.reset(); renderPartners();
+});
+
+function renderPartners(){
+  const box=$('partner-list');
+  if(!state.partners.length){box.innerHTML='<div class="card muted">Abhi koi partner nahi. Upar form se partner jodo.</div>';return;}
+  box.innerHTML=state.partners.map(p=>'<div class="card">'+
+    '<div class="order-head"><b>'+esc(p.name)+'</b><span class="badge '+(p.status==='available'?'delivered':'new')+'">'+(p.status==='available'?'Available':'Busy')+'</span></div>'+
+    '<div class="muted">'+esc(p.phone)+(p.area?' · '+esc(p.area):'')+'</div>'+
+    '<div class="actions"><button class="small" onclick="togglePartner('+p.id+')">'+(p.status==='available'?'Busy karo':'Available karo')+'</button>'+
+    '<button class="small red" onclick="deletePartner('+p.id+')">Delete</button></div>'+
+    '</div>').join('');
+}
+
+function togglePartner(id){const p=state.partners.find(x=>x.id===id);if(!p)return;p.status=p.status==='available'?'busy':'available';save();renderPartners();}
+function deletePartner(id){const p=state.partners.find(x=>x.id===id);if(!p)return;if(!confirm(p.name+' ko delete karna hai?'))return;state.partners=state.partners.filter(x=>x.id!==id);save();renderPartners();}
+
+function renderHisab(){
+  const box=$('hisab-box');
+  const delivered=state.orders.filter(o=>o.status==='delivered');
+  if(!state.partners.length){box.innerHTML='<div class="card muted">Pehle partner jodo.</div>';return;}
+  const rows=state.partners.map(p=>{
+    const mine=delivered.filter(o=>o.partnerId===p.id);
+    const amt=mine.reduce((s,o)=>s+o.amount,0);
+    return '<tr><td>'+esc(p.name)+'</td><td>'+mine.length+'</td><td>₹'+amt+'</td></tr>';
+  }).join('');
+  const total=delivered.reduce((s,o)=>s+o.amount,0);
+  box.innerHTML='<div class="card"><table><thead><tr><th>Partner</th><th>Delivery</th><th>Rupaye</th></tr></thead><tbody>'+rows+'</tbody></table><p class="muted">Kul delivered: '+delivered.length+' order · ₹'+total+'</p></div>';
+}
+
+renderOrders();
+renderPartners();
+</script>
+</body>
+</html>
