@@ -138,6 +138,7 @@ function renderOrders(){
     if(o.status==='new'||o.status==='onway') btns+='<button class="small primary" onclick="sendPartner('+o.id+')">Partner ko bhejo</button>';
     if(o.status==='onway') btns+='<button class="small green" onclick="markDelivered('+o.id+')">Pahunch gaya</button>';
     if(o.status==='new'||o.status==='onway') btns+='<button class="small red" onclick="cancelOrder('+o.id+')">Cancel</button>';
+    btns+='<button class="small red" onclick="deleteOrder('+o.id+')">Delete</button>';
     return '<div class="card">'+
       '<div class="order-head"><b>#'+o.id+' '+esc(o.name)+'</b><span class="badge '+o.status+'">'+stLabel+'</span></div>'+
       '<div class="muted">'+esc(o.phone)+(o.address?' · '+esc(o.address):'')+(o.building?' · '+esc(o.building):'')+'</div>'+
@@ -172,6 +173,12 @@ function cancelOrder(id){
   const o=state.orders.find(x=>x.id===id); if(!o) return;
   if(!confirm('Order #'+id+' cancel karna hai?')) return;
   o.status='cancelled'; save(); renderOrders();
+}
+
+function deleteOrder(id){
+  const o=state.orders.find(x=>x.id===id); if(!o) return;
+  if(!confirm('Order #'+id+' ('+o.name+') hamesha ke liye delete karna hai?')) return;
+  state.orders=state.orders.filter(x=>x.id!==id); save(); renderOrders();
 }
 
 $('partner-form').addEventListener('submit',e=>{
