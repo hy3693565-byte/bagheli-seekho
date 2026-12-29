@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order karo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fb;color:#14202e;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#1f4e79;color:#fff;padding:14px 16px;position:relative}
+header h1{margin:0;font-size:19px;font-weight:700}
+header p{margin:2px 0 0;font-size:12px;opacity:.85}
+.gear{position:absolute;right:12px;top:12px;background:#fff;color:#1f4e79;border:0;border-radius:8px;padding:6px 10px;font-size:15px;font-weight:700}
+main{max-width:720px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid #d7e0ea;border-radius:12px;padding:12px;margin-bottom:10px}
+h2{font-size:16px;margin:4px 0 8px}
+label{display:block;font-size:12px;font-weight:600;color:#44586d;margin:8px 0 2px}
+input,textarea{width:100%;padding:10px;border:1px solid #c3cfdd;border-radius:8px;font-size:15px;background:#fff;font-family:inherit}
+.row{display:flex;gap:8px}
+.row>div{flex:1}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e3eaf1}
+.item:last-child{border-bottom:0}
+.item .nm{font-weight:700}
+.item .pr{font-size:13px;color:#5a6b7d}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:34px;height:34px;border-radius:8px;border:1px solid #c3cfdd;background:#fff;font-size:19px;font-weight:700;color:#1f4e79}
+.qty span{min-width:22px;text-align:center;font-weight:700}
+.total{display:flex;justify-content:space-between;font-size:18px;font-weight:800;margin-top:8px}
+button.primary{background:#1f4e79;color:#fff;border:0;border-radius:8px;padding:13px 14px;font-size:16px;font-weight:700;width:100%;margin-top:10px}
+button.small{padding:8px 10px;border-radius:8px;border:1px solid #c3cfdd;background:#fff;font-size:13px;font-weight:600}
+.muted{color:#6a7c90;font-size:13px}
+#settings{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="shop-name">Order karo</h1>
+  <p>WhatsApp par order — bina app install</p>
+  <button class="gear" onclick="toggleSettings()">Settings</button>
+</header>
+
+<main>
+  <div class="card">
+    <h2>1. Saman chuno</h2>
+    <div id="items"></div>
+    <div class="total"><span>Kul</span><span id="total">₹0</span></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Aapki jankari</h2>
+    <div class="row">
+      <div><label>Naam</label><input id="c-name"></div>
+      <div><label>Phone</label><input id="c-phone" inputmode="tel"></div>
+    </div>
+    <label>Address</label><input id="c-address">
+    <div class="row">
+      <div><label>Building / Flat</label><input id="c-building"></div>
+      <div><label>Note (optional)</label><input id="c-note"></div>
+    </div>
+    <label>Location (optional)</label>
+    <button class="small" onclick="getLoc()">Location lo</button>
+    <span id="loc-status" class="muted"></span>
+    <button class="primary" onclick="sendOrder()">WhatsApp par order bhejo</button>
+    <p class="muted">Button dabane par WhatsApp khulega — message check karke Send dabana.</p>
+  </div>
+
+  <div class="card" id="settings">
+    <h2>Dukaan ki setting</h2>
+    <label>Dukaan ka naam</label><input id="s-name">
+    <label>Dukaan ka WhatsApp number (91XXXXXXXXXX)</label><input id="s-wa" inputmode="tel">
+    <label>Items — ek line me ek: naam, rate</label>
+    <textarea id="s-items" rows="7"></textarea>
+    <button class="primary" onclick="saveSettings()">Save karo</button>
+  </div>
+</main>
+
+<script>
+const KEY='cust_order_v1';
+const DEFAULTS={
+  name:'Rajesh Kirana Store',
+  wa:'919876543210',
+  items:[{name:'Atta 5kg',price:250},{name:'Chawal 5kg',price:400},{name:'Doodh 1L',price:60},{name:'Tel 1L',price:180},{name:'Dal 1kg',price:120}]
+};
+let cfg=loadCfg();
+let cart={};      // index -> qty
+let loc=null;
+
+function loadCfg(){ try{ const r=localStorage.getItem(KEY); if(r) return JSON.parse(r); }catch(e){} return JSON.parse(JSON.stringify(DEFAULTS)); }
+function saveCfg(){ localStorage.setItem(KEY, JSON.stringify(cfg)); }
+function $(id){ return document.getElementById(id); }
+
+function render(){
+  $('shop-name').textContent = cfg.name;
+  $('items').innerHTML = cfg.items.map((it,i)=>
+    '<div class="item"><div><div class="nm">'+esc(it.name)+'</div><div class="pr">₹'+it.price+'</div></div>'+
+    '<div class="qty"><button onclick="chg('+i+',-1)">−</button><span id="q'+i+'">'+(cart[i]||0)+'</span>'+
+    '<button onclick="chg('+i+',1)">+</button></div></div>').join('');
+  renderTotal();
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function chg(i,d){ cart[i]=Math.max(0,(cart[i]||0)+d); $('q'+i).textContent=cart[i]; renderTotal(); }
+function renderTotal(){
+  let t=0; cfg.items.forEach((it,i)=>{ t += (cart[i]||0)*it.price; });
+  $('total').textContent='₹'+t;
+}
+function getLoc(){
+  if(!navigator.geolocation){ $('loc-status').textContent='Is phone me GPS nahi hai'; return; }
+  $('loc-status').textContent='Location le raha hu...';
+  navigator.geolocation.getCurrentPosition(p=>{
+    loc={lat:p.coords.latitude.toFixed(6), lng:p.coords.longitude.toFixed(6)};
+    $('loc-status').textContent='Location mil gayi';
+  }, ()=>{ $('loc-status').textContent='Location nahi mili'; }, {enableHighAccuracy:true, timeout:10000});
+}
+
+function sendOrder(){
+  const name=$('c-name').value.trim(), phone=$('c-phone').value.trim(), address=$('c-address').value.trim();
+  const building=$('c-building').value.trim(), note=$('c-note').value.trim();
+  if(!name || !phone){ alert('Naam aur phone likho'); return; }
+  const lines=[]; let total=0;
+  cfg.items.forEach((it,i)=>{ const q=cart[i]||0; if(q){ lines.push(q+' x '+it.name+' = ₹'+(q*it.price)); total+=q*it.price; } });
+  if(!lines.length){ alert('Pehle koi saman chuno'); return; }
+  let msg='NAYA ORDER\n'+
+    'Naam: '+name+'\nPhone: '+phone+'\nAddress: '+address+(building?' ('+building+')':'')+'\n'+
+    'Saman:\n'+lines.join('\n')+'\nKul: ₹'+total;
+  if(note) msg+='\nNote: '+note;
+  if(loc) msg+='\nLocation: https://maps.google.com/?q='+loc.lat+','+loc.lng;
+  let wa=String(cfg.wa||'').replace(/\D/g,''); if(wa.length===10) wa='91'+wa;
+  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg), '_blank');
+}
+
+function toggleSettings(){
+  const s=$('settings'); const show=s.style.display!=='block';
+  s.style.display=show?'block':'none';
+  if(show){ $('s-name').value=cfg.name; $('s-wa').value=cfg.wa; $('s-items').value=cfg.items.map(it=>it.name+', '+it.price).join('\n'); }
+}
+function saveSettings(){
+  const name=$('s-name').value.trim()||DEFAULTS.name;
+  const wa=$('s-wa').value.replace(/\D/g,'');
+  const items=$('s-items').value.split('\n').map(l=>{
+    const p=l.split(','); const n=(p[0]||'').trim(); const pr=parseFloat((p[1]||'').replace(/[^\d.]/g,''))||0;
+    return n?{name:n,price:pr}:null;
+  }).filter(Boolean);
+  cfg={name:name, wa:wa||DEFAULTS.wa, items: items.length?items:DEFAULTS.items};
+  saveCfg(); cart={}; render(); $('settings').style.display='none';
+}
+
+render();
+</script>
+</body>
+</html>
