@@ -44,6 +44,10 @@ button.small{padding:8px 10px;border-radius:8px;border:1px solid #c3cfdd;backgro
     <h2>1. Saman chuno</h2>
     <div id="items"></div>
     <div class="total"><span>Kul</span><span id="total">₹0</span></div>
+    <div id="upi-box" style="margin-top:10px">
+      <button class="primary" onclick="payUPI()">UPI se pay karo</button>
+      <p class="muted">UPI ID: <b id="upi-id"></b></p>
+    </div>
   </div>
 
   <div class="card">
@@ -68,6 +72,7 @@ button.small{padding:8px 10px;border-radius:8px;border:1px solid #c3cfdd;backgro
     <h2>Dukaan ki setting</h2>
     <label>Dukaan ka naam</label><input id="s-name">
     <label>Dukaan ka WhatsApp number (91XXXXXXXXXX)</label><input id="s-wa" inputmode="tel">
+    <label>UPI ID (jaise naam@upi)</label><input id="s-upi">
     <label>Items — ek line me ek: naam, rate</label>
     <textarea id="s-items" rows="7"></textarea>
     <button class="primary" onclick="saveSettings()">Save karo</button>
@@ -79,6 +84,7 @@ const KEY='cust_order_v1';
 const DEFAULTS={
   name:'Rajesh Kirana Store',
   wa:'919876543210',
+  upi:'rajesh@upi',
   items:[{name:'Atta 5kg',price:250},{name:'Chawal 5kg',price:400},{name:'Doodh 1L',price:60},{name:'Tel 1L',price:180},{name:'Dal 1kg',price:120}]
 };
 let cfg=loadCfg();
@@ -91,6 +97,8 @@ function $(id){ return document.getElementById(id); }
 
 function render(){
   $('shop-name').textContent = cfg.name;
+  var ub=$('upi-id'); if(ub) ub.textContent = cfg.upi||'—';
+  var ubox=$('upi-box'); if(ubox) ubox.style.display = (cfg.upi? 'block':'none');
   $('items').innerHTML = cfg.items.map((it,i)=>
     '<div class="item"><div><div class="nm">'+esc(it.name)+'</div><div class="pr">₹'+it.price+'</div></div>'+
     '<div class="qty"><button onclick="chg('+i+',-1)">−</button><span id="q'+i+'">'+(cart[i]||0)+'</span>'+
@@ -103,6 +111,16 @@ function renderTotal(){
   let t=0; cfg.items.forEach((it,i)=>{ t += (cart[i]||0)*it.price; });
   $('total').textContent='₹'+t;
 }
+function cartTotal(){ let t=0; cfg.items.forEach((it,i)=>{ t += (cart[i]||0)*it.price; }); return t; }
+
+function payUPI(){
+  var amt=cartTotal();
+  if(!amt){ alert('Pehle koi saman chuno'); return; }
+  if(!cfg.upi){ alert('UPI ID setting me daalo'); return; }
+  var url='upi://pay?pa='+encodeURIComponent(cfg.upi)+'&pn='+encodeURIComponent(cfg.name)+'&am='+amt+'&cu=INR&tn='+encodeURIComponent('Order '+amt);
+  window.location.href=url;
+}
+
 function getLoc(){
   if(!navigator.geolocation){ $('loc-status').textContent='Is phone me GPS nahi hai'; return; }
   $('loc-status').textContent='Location le raha hu...';
@@ -123,6 +141,7 @@ function sendOrder(){
     'Naam: '+name+'\nPhone: '+phone+'\nAddress: '+address+(building?' ('+building+')':'')+'\n'+
     'Saman:\n'+lines.join('\n')+'\nKul: ₹'+total;
   if(note) msg+='\nNote: '+note;
+  if(cfg.upi) msg+='\nUPI: '+cfg.upi+' (₹'+total+')';
   if(loc) msg+='\nLocation: https://maps.google.com/?q='+loc.lat+','+loc.lng;
   let wa=String(cfg.wa||'').replace(/\D/g,''); if(wa.length===10) wa='91'+wa;
   window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg), '_blank');
@@ -131,7 +150,7 @@ function sendOrder(){
 function toggleSettings(){
   const s=$('settings'); const show=s.style.display!=='block';
   s.style.display=show?'block':'none';
-  if(show){ $('s-name').value=cfg.name; $('s-wa').value=cfg.wa; $('s-items').value=cfg.items.map(it=>it.name+', '+it.price).join('\n'); }
+  if(show){ $('s-name').value=cfg.name; $('s-wa').value=cfg.wa; $('s-upi').value=cfg.upi||''; $('s-items').value=cfg.items.map(it=>it.name+', '+it.price).join('\n'); }
 }
 function saveSettings(){
   const name=$('s-name').value.trim()||DEFAULTS.name;
@@ -140,7 +159,8 @@ function saveSettings(){
     const p=l.split(','); const n=(p[0]||'').trim(); const pr=parseFloat((p[1]||'').replace(/[^\d.]/g,''))||0;
     return n?{name:n,price:pr}:null;
   }).filter(Boolean);
-  cfg={name:name, wa:wa||DEFAULTS.wa, items: items.length?items:DEFAULTS.items};
+  var upi=$('s-upi').value.trim()||DEFAULTS.upi;
+  cfg={name:name, wa:wa||DEFAULTS.wa, upi:upi, items: items.length?items:DEFAULTS.items};
   saveCfg(); cart={}; render(); $('settings').style.display='none';
 }
 
