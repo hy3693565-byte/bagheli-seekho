@@ -64,6 +64,8 @@ h2{font-size:16px;margin:4px 0 8px}
         <div><label>Saman</label><input id="o-item" required></div>
       </div>
       <label>Rupaye</label><input id="o-amount" inputmode="decimal">
+      <label>Location (GPS)</label>
+      <button type="button" class="small" onclick="getLoc()">Location lo</button> <span id="loc-status" class="muted"></span>
       <button class="primary" type="submit">Order jodo</button>
     </form>
   </div>
@@ -129,10 +131,20 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   if(b.dataset.tab==='hisab') renderHisab();
 }));
 
+let formLoc=null;
+function getLoc(){
+  if(!navigator.geolocation){ $('loc-status').textContent='Is phone me GPS nahi hai'; return; }
+  $('loc-status').textContent='Location le raha hu...';
+  navigator.geolocation.getCurrentPosition(function(p){
+    formLoc={lat:p.coords.latitude.toFixed(6),lng:p.coords.longitude.toFixed(6)};
+    $('loc-status').textContent='Location mil gayi ✓';
+  }, function(){ $('loc-status').textContent='Location nahi mili — permission do ya address likho'; }, {enableHighAccuracy:true, timeout:10000});
+}
+
 $('order-form').addEventListener('submit',e=>{
   e.preventDefault();
-  const o={id:state.oseq++,name:$('o-name').value.trim(),phone:$('o-phone').value.trim(),address:$('o-address').value.trim(),building:$('o-building').value.trim(),item:$('o-item').value.trim(),amount:parseFloat($('o-amount').value)||0,partnerId:null,status:'new',createdAt:Date.now()};
-  state.orders.push(o); save(); e.target.reset(); renderOrders();
+  const o={id:state.oseq++,name:$('o-name').value.trim(),phone:$('o-phone').value.trim(),address:$('o-address').value.trim(),building:$('o-building').value.trim(),item:$('o-item').value.trim(),amount:parseFloat($('o-amount').value)||0,lat:formLoc?formLoc.lat:null,lng:formLoc?formLoc.lng:null,partnerId:null,status:'new',createdAt:Date.now()};
+  state.orders.push(o); save(); e.target.reset(); formLoc=null; $('loc-status').textContent=''; renderOrders();
 });
 
 function partnerName(id){const p=state.partners.find(x=>x.id===id);return p?p.name:'';}
@@ -159,6 +171,7 @@ function renderOrders(){
       '<div class="order-head"><b>#'+o.id+' '+esc(o.name)+'</b><span class="badge '+o.status+'">'+stLabel+'</span></div>'+
       '<div class="muted">'+esc(o.phone)+(o.address?' · '+esc(o.address):'')+(o.building?' · '+esc(o.building):'')+'</div>'+
       '<div>'+esc(o.item)+' · ₹'+o.amount+(o.partnerId?' · Partner: '+esc(partnerName(o.partnerId)):'')+'</div>'+
+      (o.lat?'<div><a href="https://maps.google.com/?q='+o.lat+','+o.lng+'" target="_blank">Map kholo</a></div>':'')+
       sel+
       (btns?'<div class="actions">'+btns+'</div>':'')+
       '</div>';
@@ -172,7 +185,7 @@ function sendPartner(id){
   o.partnerId=Number(selEl.value);
   if(o.status==='new') o.status='onway';
   save();
-  const msg='Naya order #'+o.id+'\nCustomer: '+o.name+'\nPhone: '+o.phone+'\nAddress: '+o.address+(o.building?' ('+o.building+')':'')+'\nSaman: '+o.item+'\nRupaye: ₹'+o.amount+'\nPahunchne par app me "Pahunch gaya" dabayein.';
+  const msg='Naya order #'+o.id+'\nCustomer: '+o.name+'\nPhone: '+o.phone+'\nAddress: '+o.address+(o.building?' ('+o.building+')':'')+'\nSaman: '+o.item+'\nRupaye: ₹'+o.amount+(o.lat?'\nLocation: https://maps.google.com/?q='+o.lat+','+o.lng:'')+'\nPahunchne par app me "Pahunch gaya" dabayein.';
   const p=state.partners.find(x=>x.id===o.partnerId);
   renderOrders();
   if(p) openWa(p.phone,msg);
