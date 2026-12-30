@@ -60,6 +60,7 @@
   .tot{display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin:12px 14px 0;}
   .sendwrap{position:fixed; left:0; right:0; bottom:0; padding:10px 14px 12px; background:#fff; border-top:1px solid var(--line); z-index:50;}
   .sendbtn{width:100%; padding:14px; border:0; border-radius:12px; background:#25D366; color:#fff; font-size:16px; font-weight:800; font-family:inherit;}
+  .tracklink{display:block; margin-top:10px; text-align:center; background:var(--green); color:#fff; padding:12px; border-radius:10px; font-weight:700; text-decoration:none; font-size:14px;}
   footer{text-align:center; font-size:11px; color:var(--muted); padding:18px 14px 6px;}
 </style>
 </head>
@@ -231,7 +232,9 @@ function renderCart(){
     </div>`;
 }
 
-function sendOrder(){
+function orderCode(){ return 'B' + Date.now().toString(36).slice(-5).toUpperCase(); }
+
+async function sendOrder(){
   const s = shopById(CART.shopId);
   const name = document.getElementById('c_name').value.trim();
   const phone = document.getElementById('c_phone').value.replace(/\D/g,'');
@@ -239,18 +242,51 @@ function sendOrder(){
   const note = document.getElementById('c_note').value.trim();
   if (!name){ alert('Apna naam likho'); return; }
   if (phone.length !== 10){ alert('10 digit phone number likho'); return; }
+
   const lines = ['नमस्ते, मुझे यह ऑर्डर चाहिए:'];
+  const items = [];
   Object.keys(CART.qty).forEach(id => {
     const it = itemById(CART.shopId, id);
     lines.push(it.name + ' x ' + CART.qty[id] + ' = ₹' + (it.price * CART.qty[id]));
+    items.push({ name: it.name, unit: it.unit || '', price: it.price, qty: CART.qty[id] });
   });
-  lines.push('Total: ₹' + cartTotal());
+  const total = cartTotal();
+  const code = orderCode();
+  lines.push('Total: ₹' + total);
+  lines.push('Order code: ' + code);
   lines.push('Naam: ' + name);
   lines.push('Phone: ' + phone);
   if (addr) lines.push('Address: ' + addr);
   if (note) lines.push('Note: ' + note);
   lines.push('(Bharat247 Market se)');
+
+  const btn = document.querySelector('.sendbtn');
+  if (btn){ btn.disabled = true; btn.textContent = 'Order save ho raha hai...'; }
+
+  let orderId = null;
+  try {
+    const r = await fetch(SB + '/rest/v1/orders', {
+      method: 'POST',
+      headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify({ shop_id: s.id, code: code, customer_name: name, customer_phone: phone, address: addr || null, note: note || null, items: items, total: total, status: 'pending' })
+    });
+    if (r.ok){ const rows = await r.json(); orderId = rows[0].id; }
+    else { console.warn('order save HTTP ' + r.status); }
+  } catch (e) { console.warn('order save failed', e); }
+
   window.open('https://wa.me/91' + s.whatsapp + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+
+  document.getElementById('sheet').innerHTML = `
+    <div class="sheethead"><h2>Order bhej diya ✓</h2><button onclick="closeCart()">✕ Band karo</button></div>
+    <div class="formcard">
+      <h3>Order code: ${esc(code)}</h3>
+      <p style="font-size:13px;color:#555;margin-top:6px;">${esc(s.name)} ko WhatsApp par order chala gaya. Dukaan wale jab status badlenge, aap niche se dekh sakte ho.</p>
+      ${orderId
+        ? `<a class="tracklink" href="order.html?id=${orderId}">Order track karo →</a>`
+        : '<p style="font-size:12px;color:#b23b3b;margin-top:8px;">Order save nahi hua (internet?), lekin WhatsApp par bhej diya gaya hai.</p>'}
+    </div>`;
+  CART = { shopId: null, qty: {} };
+  updateCartBar();
 }
 
 async function load(){

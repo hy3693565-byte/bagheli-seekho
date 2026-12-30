@@ -301,6 +301,8 @@ function renderShop(shop){
 
   const color = shop.c || COLORS[0];
   const owned = loadShops().some(s => s.id === shop.id);
+  const localShop = loadShops().find(x => x.id === shop.id);
+  const dbId = localShop && localShop.dbId;
   const link = shopLink(shop);
 
   document.getElementById('app').innerHTML = `
@@ -317,6 +319,7 @@ function renderShop(shop){
       <button class="alt" onclick="shareLink()">WhatsApp par bhejo</button>
       <button class="alt" onclick="startEdit('${esc(shop.id)}')">Edit</button>
       <button class="alt" onclick="location.href='market.html'">Market</button>
+      ${dbId ? `<button class="alt" onclick="location.href='orders.html?shop=${dbId}'">Orders</button>` : ''}
     </div>
   </div>` : ''}
 

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0c831f">
+<title>Order track — Bharat247 Market</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f6f6;color:#1c1c1c;margin:0;padding:0 0 40px;}
+  .hd{background:#0c831f;color:#fff;padding:16px;text-align:center;}
+  .hd h1{font-size:19px;margin:0;}
+  .hd p{font-size:12px;opacity:.9;margin:4px 0 0;}
+  .card{background:#fff;border:1px solid #e6e6e6;border-radius:14px;margin:12px 14px;padding:14px;}
+  .steps{display:flex;justify-content:space-between;margin-top:4px;}
+  .step{flex:1;text-align:center;font-size:11px;color:#9a9a9a;}
+  .step .dot{width:22px;height:22px;border-radius:50%;background:#e0e0e0;color:#fff;margin:0 auto 6px;line-height:22px;font-size:12px;font-weight:700;}
+  .step.on .dot{background:#0c831f;}
+  .step.on{color:#0c831f;font-weight:700;}
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:6px 0;border-bottom:1px dashed #eee;}
+  .row:last-child{border-bottom:0;}
+  .tot{font-weight:800;}
+  .btn{display:block;width:calc(100% - 28px);margin:12px 14px 0;padding:13px;border:0;border-radius:12px;background:#25D366;color:#fff;font-size:15px;font-weight:700;text-align:center;text-decoration:none;font-family:inherit;}
+  .btn.alt{background:#fff;color:#0c831f;border:1px solid #0c831f;}
+  .note{font-size:12px;color:#7a7a7a;text-align:center;margin-top:10px;padding:0 16px;}
+  footer{text-align:center;font-size:11px;color:#7a7a7a;padding:16px;}
+</style>
+</head>
+<body>
+<div id="app"><div class="note">Order load ho raha hai...</div></div>
+<script>
+const SB = 'https://lgqzbuxgshewnrakidfl.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXpidXhnc2hld25yYWtpZGZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTE0NTQsImV4cCI6MjExMzY4NzQ1NH0.d7Lve7FBq7fLsq5cuJmbi2CNYn1WbibyX3qv0yGxlYI';
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+const STEPS = [['pending','Order mila'],['packed','Pack ho gaya'],['out','Raaste me'],['delivered','Mil gaya']];
+const id = new URLSearchParams(location.search).get('id');
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function when(t){ const d = new Date(t); return d.toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); }
+
+async function load(){
+  if (!id){ document.getElementById('app').innerHTML = '<div class="note">Link adhura hai — order ka link phir se kholo.</div>'; return; }
+  try {
+    const r = await fetch(SB + '/rest/v1/orders?id=eq.' + encodeURIComponent(id) + '&select=*,shops(name,whatsapp,area)', { headers: H });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = await r.json();
+    if (!rows.length){ document.getElementById('app').innerHTML = '<div class="note">Ye order nahi mila.</div>'; return; }
+    render(rows[0]);
+  } catch (e) {
+    document.getElementById('app').innerHTML = '<div class="note">Load nahi hua: ' + esc(e.message) + ' — internet check karke refresh karo.</div>';
+  }
+}
+
+function render(o){
+  const s = o.shops || {};
+  const cancelled = o.status === 'cancelled';
+  const idx = STEPS.findIndex(x => x[0] === o.status);
+  const cur = idx < 0 ? 0 : idx;
+  document.getElementById('app').innerHTML = `
+    <div class="hd"><h1>Order ${esc(o.code)}</h1><p>${esc(s.name||'')} · ${esc(when(o.created_at))}</p></div>
+    <div class="card">
+      ${cancelled
+        ? '<div style="text-align:center;font-weight:800;color:#b23b3b;">Ye order cancel ho gaya hai</div>'
+        : `<div class="steps">${STEPS.map((st,i)=>`<div class="step ${i<=cur?'on':''}"><div class="dot">${i<=cur?'✓':i+1}</div>${st[1]}</div>`).join('')}</div>`}
+    </div>
+    <div class="card">
+      ${(o.items||[]).map(it => `<div class="row"><span>${esc(it.name)} ${esc(it.unit||'')} × ${it.qty}</span><span>₹${it.price * it.qty}</span></div>`).join('')}
+      <div class="row tot"><span>Total</span><span>₹${o.total}</span></div>
+    </div>
+    <div class="card">
+      <div class="row"><span>Naam</span><b>${esc(o.customer_name)}</b></div>
+      <div class="row"><span>Phone</span><b>${esc(o.customer_phone)}</b></div>
+      ${o.address ? `<div class="row"><span>Address</span><b style="text-align:right;">${esc(o.address)}</b></div>` : ''}
+      ${o.note ? `<div class="row"><span>Note</span><b>${esc(o.note)}</b></div>` : ''}
+    </div>
+    ${s.whatsapp ? `<a class="btn" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent('Namaste, mera order ' + o.code + ' ka kya status hai?')}" target="_blank">Dukaan se baat karo</a>` : ''}
+    <button class="btn alt" onclick="load()">Status refresh karo</button>
+    <div class="note">Status khud hi har 8 second me update hota hai.</div>
+    <footer>Bharat247 Market · v1.0 · 30 Dec 2026</footer>`;
+}
+
+load();
+setInterval(load, 8000);
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0c831f">
+<title>Dukaan ke orders — Bharat247 Market</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f6f6;color:#1c1c1c;margin:0;padding:0 0 40px;}
+  .hd{background:#0c831f;color:#fff;padding:16px;text-align:center;}
+  .hd h1{font-size:19px;margin:0;}
+  .hd p{font-size:12px;opacity:.9;margin:4px 0 0;}
+  .bar{display:flex;gap:8px;padding:10px 14px 0;overflow-x:auto;}
+  .chip{flex:0 0 auto;padding:7px 12px;border-radius:20px;border:1px solid #e6e6e6;background:#fff;font-size:12.5px;font-family:inherit;}
+  .chip.on{background:#0c831f;color:#fff;border-color:#0c831f;}
+  .ocard{background:#fff;border:1px solid #e6e6e6;border-radius:14px;margin:10px 14px;padding:12px 14px;}
+  .oh{display:flex;justify-content:space-between;align-items:center;}
+  .oh b{font-size:14.5px;}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;}
+  .badge.pending{background:#fff3cd;color:#8a6d00;}
+  .badge.packed{background:#e3f2fd;color:#1565c0;}
+  .badge.out{background:#ede7f6;color:#5e35b1;}
+  .badge.delivered{background:#e8f5e9;color:#1b5e20;}
+  .badge.cancelled{background:#ffebee;color:#b71c1c;}
+  .sub{font-size:12px;color:#7a7a7a;margin-top:3px;}
+  .items{font-size:12.5px;color:#333;margin-top:8px;line-height:1.5;}
+  .tot{font-weight:800;font-size:13.5px;margin-top:6px;}
+  .acts{display:flex;gap:8px;margin-top:10px;}
+  .acts button, .acts a{flex:1;padding:9px;border-radius:9px;border:0;font-size:12.5px;font-weight:700;text-align:center;text-decoration:none;font-family:inherit;}
+  .acts .go{background:#0c831f;color:#fff;}
+  .acts .wa{background:#fff;color:#0c831f;border:1px solid #0c831f;}
+  .acts .red{background:#fff;color:#b71c1c;border:1px solid #b71c1c;}
+  .empty{text-align:center;color:#7a7a7a;font-size:13px;padding:30px 16px;}
+  .note{font-size:12px;color:#7a7a7a;text-align:center;margin-top:10px;padding:0 16px;}
+  footer{text-align:center;font-size:11px;color:#7a7a7a;padding:16px;}
+</style>
+</head>
+<body>
+<div id="app"><div class="note">Orders load ho rahe hain...</div></div>
+<script>
+const SB = 'https://lgqzbuxgshewnrakidfl.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXpidXhnc2hld25yYWtpZGZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTE0NTQsImV4cCI6MjExMzY4NzQ1NH0.d7Lve7FBq7fLsq5cuJmbi2CNYn1WbibyX3qv0yGxlYI';
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+const shopId = new URLSearchParams(location.search).get('shop');
+const NEXT = { pending: ['packed','Pack ho gaya'], packed: ['out','Raaste me'], out: ['delivered','Mil gaya'] };
+const LABEL = { pending:'Naya order', packed:'Pack ho gaya', out:'Raaste me', delivered:'Mil gaya', cancelled:'Cancel' };
+let SHOP = null, ORDERS = [], FILTER = '';
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function when(t){ const d = new Date(t); return d.toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); }
+
+async function load(){
+  if (!shopId){ document.getElementById('app').innerHTML = '<div class="note">Link adhura hai — dukaan page se "Orders" button dabao.</div>'; return; }
+  try {
+    const [rs, ro] = await Promise.all([
+      fetch(SB + '/rest/v1/shops?id=eq.' + encodeURIComponent(shopId) + '&select=*', { headers: H }),
+      fetch(SB + '/rest/v1/orders?shop_id=eq.' + encodeURIComponent(shopId) + '&select=*&order=created_at.desc&limit=100', { headers: H })
+    ]);
+    if (!rs.ok) throw new Error('shop HTTP ' + rs.status);
+    if (!ro.ok) throw new Error('orders HTTP ' + ro.status);
+    const shops = await rs.json();
+    SHOP = shops[0] || null;
+    ORDERS = await ro.json();
+    render();
+  } catch (e) {
+    document.getElementById('app').innerHTML = '<div class="note">Load nahi hua: ' + esc(e.message) + ' — internet check karke refresh karo.</div>';
+  }
+}
+
+function render(){
+  const list = FILTER ? ORDERS.filter(o => o.status === FILTER) : ORDERS;
+  const counts = { pending:0, packed:0, out:0, delivered:0 };
+  ORDERS.forEach(o => { if (counts[o.status] !== undefined) counts[o.status]++; });
+  document.getElementById('app').innerHTML = `
+    <div class="hd"><h1>${esc(SHOP ? SHOP.name : 'Dukaan')}</h1><p>Orders · ${ORDERS.length} total · naya ${counts.pending}</p></div>
+    <div class="bar">
+      <button class="chip ${FILTER===''?'on':''}" onclick="setFilter('')">Sab (${ORDERS.length})</button>
+      <button class="chip ${FILTER==='pending'?'on':''}" onclick="setFilter('pending')">Naya (${counts.pending})</button>
+      <button class="chip ${FILTER==='packed'?'on':''}" onclick="setFilter('packed')">Pack (${counts.packed})</button>
+      <button class="chip ${FILTER==='out'?'on':''}" onclick="setFilter('out')">Raaste me (${counts.out})</button>
+      <button class="chip ${FILTER==='delivered'?'on':''}" onclick="setFilter('delivered')">Mil gaya (${counts.delivered})</button>
+    </div>
+    ${list.length ? list.map(orderCard).join('') : '<div class="empty">Abhi koi order nahi hai.<br>Order aate hi yahan dikhega.</div>'}
+    <div class="note">Har 10 second me khud refresh hota hai.</div>
+    <footer>Bharat247 Market · v1.0 · 30 Dec 2026</footer>`;
+}
+
+function orderCard(o){
+  const nx = NEXT[o.status];
+  const items = (o.items||[]).map(it => `${esc(it.name)} × ${it.qty}`).join(' · ');
+  return `<div class="ocard">
+    <div class="oh"><b>${esc(o.code)}</b><span class="badge ${esc(o.status)}">${LABEL[o.status] || o.status}</span></div>
+    <div class="sub">${esc(when(o.created_at))} · ${esc(o.customer_name)} · ${esc(o.customer_phone)}</div>
+    ${o.address ? `<div class="sub">Address: ${esc(o.address)}</div>` : ''}
+    ${o.note ? `<div class="sub">Note: ${esc(o.note)}</div>` : ''}
+    <div class="items">${items}</div>
+    <div class="tot">Total ₹${o.total}</div>
+    <div class="acts">
+      ${nx ? `<button class="go" onclick="setStatus('${o.id}','${nx[0]}')">${nx[1]} ✓</button>` : ''}
+      <a class="wa" href="https://wa.me/91${esc(o.customer_phone)}?text=${encodeURIComponent('Namaste ' + o.customer_name + ', aapka order ' + o.code + ' — ' + (LABEL[o.status]||''))}" target="_blank">Customer</a>
+      ${(o.status !== 'delivered' && o.status !== 'cancelled') ? `<button class="red" onclick="setStatus('${o.id}','cancelled')">Cancel</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function setFilter(f){ FILTER = f; render(); }
+
+async function setStatus(id, status){
+  try {
+    const r = await fetch(SB + '/rest/v1/orders?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ status: status, status_at: new Date().toISOString() })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    await load();
+  } catch (e) {
+    alert('Status nahi badla: ' + e.message);
+  }
+}
+
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>
