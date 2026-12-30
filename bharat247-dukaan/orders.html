@@ -93,6 +93,7 @@ function orderCard(o){
     <div class="sub">${esc(when(o.created_at))} · ${esc(o.customer_name)} · ${esc(o.customer_phone)}</div>
     ${o.address ? `<div class="sub">Address: ${esc(o.address)}</div>` : ''}
     ${o.note ? `<div class="sub">Note: ${esc(o.note)}</div>` : ''}
+    ${o.delivery_name ? `<div class="sub">Delivery: ${esc(o.delivery_name)} · ${esc(o.delivery_phone||'')}</div>` : ''}
     <div class="items">${items}</div>
     <div class="tot">Total ₹${o.total}</div>
     <div class="acts">

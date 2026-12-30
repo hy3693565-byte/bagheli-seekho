@@ -71,6 +71,7 @@ function render(o){
       <div class="row"><span>Phone</span><b>${esc(o.customer_phone)}</b></div>
       ${o.address ? `<div class="row"><span>Address</span><b style="text-align:right;">${esc(o.address)}</b></div>` : ''}
       ${o.note ? `<div class="row"><span>Note</span><b>${esc(o.note)}</b></div>` : ''}
+      ${o.delivery_name ? `<div class="row"><span>Delivery partner</span><b>${esc(o.delivery_name)} · ${esc(o.delivery_phone||'')}</b></div>` : ''}
     </div>
     ${s.whatsapp ? `<a class="btn" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent('Namaste, mera order ' + o.code + ' ka kya status hai?')}" target="_blank">Dukaan se baat karo</a>` : ''}
     <button class="btn alt" onclick="load()">Status refresh karo</button>

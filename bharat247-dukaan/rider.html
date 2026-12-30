@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0c831f">
+<title>Delivery Partner — Bharat247 Market</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f6f6;color:#1c1c1c;margin:0;padding:0 0 40px;}
+  .hd{background:#0c831f;color:#fff;padding:16px;text-align:center;}
+  .hd h1{font-size:19px;margin:0;}
+  .hd p{font-size:12px;opacity:.9;margin:4px 0 0;}
+  .card{background:#fff;border:1px solid #e6e6e6;border-radius:14px;margin:12px 14px;padding:12px 14px;}
+  .card h3{font-size:14px;margin:0 0 6px;}
+  label{display:block;font-size:12px;color:#444;margin:9px 0 4px;}
+  input{width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;font-size:14px;font-family:inherit;}
+  .sec{font-size:15px;font-weight:800;margin:14px 14px 6px;}
+  .sec small{font-weight:400;color:#7a7a7a;font-size:11.5px;}
+  .ocard{background:#fff;border:1px solid #e6e6e6;border-radius:14px;margin:10px 14px;padding:12px 14px;}
+  .oh{display:flex;justify-content:space-between;align-items:center;}
+  .oh b{font-size:14.5px;}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;background:#e3f2fd;color:#1565c0;}
+  .badge.out{background:#ede7f6;color:#5e35b1;}
+  .badge.delivered{background:#e8f5e9;color:#1b5e20;}
+  .sub{font-size:12px;color:#7a7a7a;margin-top:3px;}
+  .items{font-size:12.5px;color:#333;margin-top:8px;line-height:1.5;}
+  .tot{font-weight:800;font-size:13.5px;margin-top:6px;}
+  .acts{display:flex;gap:8px;margin-top:10px;}
+  .acts button, .acts a{flex:1;padding:10px;border-radius:9px;border:0;font-size:13px;font-weight:700;text-align:center;text-decoration:none;font-family:inherit;}
+  .acts .go{background:#0c831f;color:#fff;}
+  .acts .wa{background:#fff;color:#0c831f;border:1px solid #0c831f;}
+  .empty{text-align:center;color:#7a7a7a;font-size:13px;padding:22px 16px;}
+  .note{font-size:12px;color:#7a7a7a;text-align:center;margin-top:10px;padding:0 16px;}
+  footer{text-align:center;font-size:11px;color:#7a7a7a;padding:16px;}
+</style>
+</head>
+<body>
+<div id="app"><div class="note">Load ho raha hai...</div></div>
+<script>
+const SB = 'https://lgqzbuxgshewnrakidfl.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXpidXhnc2hld25yYWtpZGZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTE0NTQsImV4cCI6MjExMzY4NzQ1NH0.d7Lve7FBq7fLsq5cuJmbi2CNYn1WbibyX3qv0yGxlYI';
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+const RK = 'b247_rider_v1';
+let RIDER = { name: '', phone: '' };
+let AVAILABLE = [], MINE = [];
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function when(t){ const d = new Date(t); return d.toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); }
+function loadRider(){ try { return JSON.parse(localStorage.getItem(RK) || '{"name":"","phone":""}'); } catch(e){ return { name:'', phone:'' }; } }
+function saveRider(){ localStorage.setItem(RK, JSON.stringify(RIDER)); }
+
+async function fetchOrders(){
+  if (!RIDER.phone){ render(); return; }
+  try {
+    const [ra, rm] = await Promise.all([
+      fetch(SB + '/rest/v1/orders?status=eq.packed&delivery_phone=is.null&select=*,shops(name,area,address)&order=created_at.asc&limit=50', { headers: H }),
+      fetch(SB + '/rest/v1/orders?delivery_phone=eq.' + encodeURIComponent(RIDER.phone) + '&status=in.(out,delivered)&select=*,shops(name,area,address)&order=created_at.desc&limit=50', { headers: H })
+    ]);
+    if (!ra.ok) throw new Error('available HTTP ' + ra.status);
+    if (!rm.ok) throw new Error('mine HTTP ' + rm.status);
+    AVAILABLE = await ra.json();
+    MINE = await rm.json();
+    render();
+  } catch (e) {
+    document.getElementById('app').innerHTML = '<div class="note">Load nahi hua: ' + esc(e.message) + ' — internet check karke refresh karo.</div>';
+  }
+}
+
+function render(){
+  document.getElementById('app').innerHTML = `
+    <div class="hd"><h1>Delivery Partner</h1><p>Bharat247 Market · order uthao aur pahunchao</p></div>
+    <div class="card">
+      <h3>Aapki details</h3>
+      <label for="r_name">Naam</label>
+      <input id="r_name" placeholder="Aapka naam" value="${esc(RIDER.name)}">
+      <label for="r_phone">Phone (10 digit)</label>
+      <input id="r_phone" inputmode="numeric" maxlength="10" placeholder="98XXXXXXXX" value="${esc(RIDER.phone)}">
+      <div class="acts"><button class="go" onclick="saveMe()">Save karo</button></div>
+    </div>
+    ${RIDER.phone ? `
+      <div class="sec">Order uthane ko taiyaar <small>${AVAILABLE.length}</small></div>
+      ${AVAILABLE.length ? AVAILABLE.map(o => availCard(o)).join('') : '<div class="empty">Abhi koi order taiyaar nahi hai. Dukaan wale jab "Pack ho gaya" karenge, order yahan aayega.</div>'}
+      <div class="sec">Mere orders <small>${MINE.length}</small></div>
+      ${MINE.length ? MINE.map(o => mineCard(o)).join('') : '<div class="empty">Aapne abhi koi order nahi liya.</div>'}
+      <div class="note">Har 10 second me khud refresh hota hai.</div>`
+    : '<div class="note">Pehle apna naam aur phone save karo, phir order dikhenge.</div>'}
+    <footer>Bharat247 Market · v1.0 · 30 Dec 2026</footer>`;
+}
+
+function saveMe(){
+  const n = document.getElementById('r_name').value.trim();
+  const p = document.getElementById('r_phone').value.replace(/\D/g,'');
+  if (!n){ alert('Apna naam likho'); return; }
+  if (p.length !== 10){ alert('10 digit phone number likho'); return; }
+  RIDER = { name: n, phone: p };
+  saveRider();
+  fetchOrders();
+}
+
+function availCard(o){
+  const s = o.shops || {};
+  return `<div class="ocard">
+    <div class="oh"><b>${esc(o.code)}</b><span class="badge">Taiyaar</span></div>
+    <div class="sub">${esc(s.name||'')}${s.area ? ' · ' + esc(s.area) : ''}</div>
+    <div class="sub">Dukaan ka pata: ${esc(s.address||'-')}</div>
+    <div class="sub">Grahak: ${esc(o.customer_name)} · ${esc(o.customer_phone)}</div>
+    <div class="sub">Pahunchana hai: ${esc(o.address||'-')}</div>
+    <div class="items">${(o.items||[]).map(it => esc(it.name) + ' × ' + it.qty).join(' · ')}</div>
+    <div class="tot">Total ₹${o.total} · ${esc(when(o.created_at))}</div>
+    <div class="acts"><button class="go" onclick="takeOrder('${o.id}')">Order le lo ✓</button></div>
+  </div>`;
+}
+
+function mineCard(o){
+  return `<div class="ocard">
+    <div class="oh"><b>${esc(o.code)}</b><span class="badge ${esc(o.status)}">${o.status === 'delivered' ? 'Mil gaya' : 'Raaste me'}</span></div>
+    <div class="sub">Grahak: ${esc(o.customer_name)} · ${esc(o.customer_phone)}</div>
+    <div class="sub">Pata: ${esc(o.address||'-')}</div>
+    <div class="tot">Total ₹${o.total}</div>
+    <div class="acts">
+      ${o.status === 'out' ? `<button class="go" onclick="deliver('${o.id}')">Mil gaya ✓</button>` : ''}
+      <a class="wa" href="https://wa.me/91${esc(o.customer_phone)}" target="_blank">Grahak</a>
+    </div>
+  </div>`;
+}
+
+async function takeOrder(id){
+  try {
+    const r = await fetch(SB + '/rest/v1/orders?id=eq.' + encodeURIComponent(id), {
+      method:'PATCH',
+      headers:{ ...H, 'Content-Type':'application/json', Prefer:'return=minimal' },
+      body: JSON.stringify({ delivery_name: RIDER.name, delivery_phone: RIDER.phone, status:'out', status_at: new Date().toISOString() })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    await fetchOrders();
+  } catch (e) { alert('Order nahi liya ja saka: ' + e.message); }
+}
+
+async function deliver(id){
+  try {
+    const r = await fetch(SB + '/rest/v1/orders?id=eq.' + encodeURIComponent(id), {
+      method:'PATCH',
+      headers:{ ...H, 'Content-Type':'application/json', Prefer:'return=minimal' },
+      body: JSON.stringify({ status:'delivered', status_at: new Date().toISOString() })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    await fetchOrders();
+  } catch (e) { alert('Status nahi badla: ' + e.message); }
+}
+
+RIDER = loadRider();
+render();
+fetchOrders();
+setInterval(fetchOrders, 10000);
+</script>
+</body>
+</html>
