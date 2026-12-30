@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0c831f">
+<title>Bharat247 Market — Aapke mohalle ki dukanein</title>
+<style>
+  :root{ --green:#0c831f; --green2:#e8f5e9; --ink:#1c1c1c; --muted:#7a7a7a; --line:#e6e6e6; --bg:#f6f6f6; }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); padding-bottom:80px;}
+  .top{position:sticky; top:0; z-index:20; background:#fff; border-bottom:1px solid var(--line); padding:10px 14px 8px;}
+  .locrow{display:flex; justify-content:space-between; align-items:center; font-size:12px;}
+  .locrow b{font-size:15px;}
+  .locrow .fast{background:var(--green2); color:var(--green); font-weight:700; padding:3px 8px; border-radius:20px; font-size:11px;}
+  .search{display:flex; align-items:center; gap:8px; background:#f2f2f2; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:9px;}
+  .search input{border:0; background:transparent; width:100%; font-size:14px; outline:none; font-family:inherit;}
+  .chips{display:flex; gap:8px; overflow-x:auto; margin-top:9px; padding-bottom:2px;}
+  .chip{flex:0 0 auto; padding:7px 12px; border-radius:20px; border:1px solid var(--line); background:#fff; font-size:12.5px; color:var(--ink); font-family:inherit;}
+  .chip.on{background:var(--green); color:#fff; border-color:var(--green);}
+  .sec{font-size:15px; font-weight:800; margin:14px 14px 8px;}
+  .sec small{font-weight:400; color:var(--muted); font-size:11.5px;}
+  .shops{display:flex; gap:10px; overflow-x:auto; padding:0 14px 4px;}
+  .shopcard{flex:0 0 150px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px; text-align:left; font-family:inherit;}
+  .shopcard .nm{font-weight:800; font-size:13px; line-height:1.25;}
+  .shopcard .ar{font-size:11px; color:var(--muted); margin-top:2px;}
+  .shopcard .ct{font-size:11px; color:var(--green); font-weight:700; margin-top:6px;}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 14px;}
+  .card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px; display:flex; flex-direction:column; position:relative;}
+  .card .tag{position:absolute; top:8px; right:8px; font-size:10px; background:var(--green2); color:var(--green); padding:2px 6px; border-radius:6px; font-weight:700;}
+  .card .nm{font-size:13px; font-weight:700; line-height:1.25; padding-right:40px; min-height:33px;}
+  .card .un{font-size:11px; color:var(--muted); margin-top:2px;}
+  .card .sh{font-size:10.5px; color:var(--muted); margin-top:4px;}
+  .card .bt{display:flex; justify-content:space-between; align-items:center; margin-top:8px;}
+  .card .pr{font-weight:800; font-size:14px;}
+  .add{border:1px solid var(--green); color:var(--green); background:#fff; border-radius:9px; font-weight:800; font-size:12.5px; padding:5px 14px; font-family:inherit;}
+  .add.on{background:var(--green); color:#fff;}
+  .stepper{display:flex; align-items:center; gap:6px;}
+  .stepper button{width:26px; height:26px; border-radius:8px; border:1px solid var(--green); background:var(--green); color:#fff; font-size:15px; font-weight:700; line-height:1;}
+  .stepper span{min-width:14px; text-align:center; font-weight:800; font-size:13px;}
+  .empty{padding:30px 20px; text-align:center; color:var(--muted); font-size:13.5px;}
+  .err{margin:20px 14px; padding:12px; background:#ffecec; border:1px solid #f3b5b5; border-radius:12px; font-size:13px; color:#8c1c1c;}
+  .cartbar{position:fixed; left:12px; right:12px; bottom:12px; background:var(--green); color:#fff; border-radius:14px; padding:12px 14px; display:none; justify-content:space-between; align-items:center; box-shadow:0 6px 18px rgba(0,0,0,.18); z-index:30;}
+  .cartbar.show{display:flex;}
+  .cartbar .l{font-size:13px; font-weight:700;}
+  .cartbar .r{font-size:14px; font-weight:800;}
+  .sheet{position:fixed; inset:0; background:var(--bg); z-index:40; overflow-y:auto; display:none; padding-bottom:90px;}
+  .sheet.show{display:block;}
+  .sheethead{position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); padding:12px 14px; display:flex; justify-content:space-between; align-items:center;}
+  .sheethead h2{font-size:16px;}
+  .sheethead button{border:0; background:#f2f2f2; border-radius:10px; padding:7px 12px; font-size:13px; font-family:inherit;}
+  .crow{display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fff; margin:8px 14px; padding:10px 12px; border-radius:12px; border:1px solid var(--line);}
+  .crow .n{font-size:13.5px; font-weight:600;}
+  .crow .u{font-size:11px; color:var(--muted);}
+  .crow .p{font-weight:700; font-size:13.5px; min-width:52px; text-align:right;}
+  .formcard{background:#fff; margin:10px 14px; padding:12px; border-radius:12px; border:1px solid var(--line);}
+  .formcard h3{font-size:14px; margin-bottom:6px;}
+  .formcard label{display:block; font-size:12px; margin:9px 0 4px; color:#444;}
+  .formcard input, .formcard textarea{width:100%; padding:10px; border-radius:10px; border:1px solid #ddd; font-size:14px; font-family:inherit;}
+  .tot{display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin:12px 14px 0;}
+  .sendwrap{position:fixed; left:0; right:0; bottom:0; padding:10px 14px 12px; background:#fff; border-top:1px solid var(--line); z-index:50;}
+  .sendbtn{width:100%; padding:14px; border:0; border-radius:12px; background:#25D366; color:#fff; font-size:16px; font-weight:800; font-family:inherit;}
+  footer{text-align:center; font-size:11px; color:var(--muted); padding:18px 14px 6px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SB = 'https://lgqzbuxgshewnrakidfl.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXpidXhnc2hld25yYWtpZGZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTE0NTQsImV4cCI6MjExMzY4NzQ1NH0.d7Lve7FBq7fLsq5cuJmbi2CNYn1WbibyX3qv0yGxlYI';
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+const CATS = ['Sabzi','Kirana','Doodh-dahi','Snacks','Cold drink','Dawa','Ghar ka saman'];
+
+let SHOPS = [];
+let CART = { shopId: null, qty: {} };
+let SEARCH = '';
+let CAT = '';
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function shopById(id){ return SHOPS.find(s => s.id === id); }
+function itemById(shopId, itemId){ const s = shopById(shopId); return s ? (s.items || []).find(i => i.id === itemId) : null; }
+function cartCount(){ let n = 0; for (const k in CART.qty) n += CART.qty[k]; return n; }
+function cartTotal(){ let t = 0; for (const k in CART.qty){ const it = itemById(CART.shopId, k); if (it) t += it.price * CART.qty[k]; } return t; }
+
+function shell(){
+  return `
+  <div class="top">
+    <div class="locrow">
+      <div><b>Bharat247 Market</b><div style="font-size:11px;color:#7a7a7a;">Aapke mohalle ki dukanein</div></div>
+      <div class="fast">⚡ 30 min delivery</div>
+    </div>
+    <div class="search">
+      <span>🔍</span>
+      <input id="q" placeholder="Search: Cadbury, doodh, aata..." oninput="onSearch(this.value)">
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div id="list"><div class="empty">Dukanein load ho rahi hain...</div></div>
+  <div class="cartbar" id="cartbar" onclick="openCart()">
+    <div class="l" id="cb_l">0 item</div>
+    <div class="r" id="cb_r">Cart dekho →</div>
+  </div>
+  <div class="sheet" id="sheet"></div>
+  <footer>Bharat247 Market · v1.0 · 30 Dec 2026 · <a href="index.html" style="color:var(--green);">Apni dukaan jodo</a></footer>`;
+}
+
+function renderChips(){
+  const all = ['Sab', ...CATS];
+  document.getElementById('chips').innerHTML = all.map(c =>
+    `<button class="chip ${((c==='Sab'&&!CAT)||c===CAT)?'on':''}" onclick="onCat('${c==='Sab'?'':c}')">${c}</button>`).join('');
+}
+
+function onSearch(v){ SEARCH = v.trim().toLowerCase(); renderList(); }
+function onCat(c){ CAT = c; renderChips(); renderList(); }
+
+function renderList(){
+  const box = document.getElementById('list');
+  if (!SHOPS.length){ box.innerHTML = '<div class="empty">Abhi koi dukaan online nahi hai. <a href="index.html" style="color:var(--green);">Pehli dukaan jodo</a></div>'; return; }
+
+  if (SEARCH || CAT){
+    const res = [];
+    SHOPS.forEach(s => (s.items || []).forEach(it => {
+      const hit = (SEARCH ? (it.name + ' ' + (it.cat||'') + ' ' + s.name).toLowerCase().includes(SEARCH) : true)
+               && (CAT ? it.cat === CAT : true);
+      if (hit) res.push({ s, it });
+    }));
+    if (!res.length){
+      box.innerHTML = `<div class="empty">"${esc(SEARCH||CAT)}" ka kuch nahi mila.<br>Doosra naam try karo — jaise Cadbury, doodh, aata.</div>`;
+      return;
+    }
+    box.innerHTML = `<div class="sec">${res.length} item mile <small>${SEARCH?'"'+esc(SEARCH)+'"':''} ${CAT?esc(CAT):''}</small></div>
+      <div class="grid">${res.map(r => itemCard(r.s, r.it)).join('')}</div>`;
+    return;
+  }
+
+  box.innerHTML = `
+    <div class="sec">Saari dukanein <small>${SHOPS.length} online</small></div>
+    <div class="shops">
+      ${SHOPS.map(s => `<button class="shopcard" onclick="jumpShop('${s.id}')">
+        <div class="nm">${esc(s.name)}</div>
+        <div class="ar">${esc(s.area||'')}</div>
+        <div class="ct">${(s.items||[]).length} item · dekho →</div>
+      </button>`).join('')}
+    </div>
+    ${SHOPS.map(s => `
+      <div class="sec" id="shop-${s.id}">${esc(s.name)} <small>${esc(s.area||'')} · WhatsApp ${esc(s.whatsapp||'')}</small></div>
+      <div class="grid">${(s.items||[]).map(it => itemCard(s, it)).join('')}</div>
+    `).join('')}`;
+}
+
+function jumpShop(id){
+  const el = document.getElementById('shop-' + id);
+  if (el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function itemCard(s, it){
+  const q = (CART.shopId === s.id) ? (CART.qty[it.id] || 0) : 0;
+  const btn = q > 0
+    ? `<div class="stepper"><button onclick="chg('${s.id}','${it.id}',-1)">−</button><span>${q}</span><button onclick="chg('${s.id}','${it.id}',1)">+</button></div>`
+    : `<button class="add" onclick="chg('${s.id}','${it.id}',1)">+ ADD</button>`;
+  return `<div class="card">
+    ${it.cat ? `<div class="tag">${esc(it.cat)}</div>` : ''}
+    <div class="nm">${esc(it.name)}</div>
+    <div class="un">${esc(it.unit||'')}</div>
+    <div class="sh">${esc(s.name)}</div>
+    <div class="bt"><div class="pr">₹${it.price}</div>${btn}</div>
+  </div>`;
+}
+
+function chg(shopId, itemId, d){
+  if (CART.shopId && CART.shopId !== shopId){
+    if (!confirm('Cart me ' + (shopById(CART.shopId)?.name || 'doosri dukaan') + ' ke item hain. Naya cart ' + (shopById(shopId)?.name || '') + ' se shuru karein?')) return;
+    CART = { shopId: null, qty: {} };
+  }
+  if (!CART.shopId) CART.shopId = shopId;
+  const cur = CART.qty[itemId] || 0;
+  const next = cur + d;
+  if (next <= 0) delete CART.qty[itemId]; else CART.qty[itemId] = next;
+  if (!Object.keys(CART.qty).length){ CART.shopId = null; }
+  renderList();
+  updateCartBar();
+  if (document.getElementById('sheet').classList.contains('show')) renderCart();
+}
+
+function updateCartBar(){
+  const n = cartCount();
+  const bar = document.getElementById('cartbar');
+  bar.classList.toggle('show', n > 0);
+  document.getElementById('cb_l').textContent = n + ' item · ₹' + cartTotal();
+  document.getElementById('cb_r').textContent = 'Cart dekho →';
+}
+
+function openCart(){
+  if (!cartCount()) return;
+  document.getElementById('sheet').classList.add('show');
+  renderCart();
+  document.body.style.overflow = 'hidden';
+}
+function closeCart(){
+  document.getElementById('sheet').classList.remove('show');
+  document.body.style.overflow = '';
+  renderList(); updateCartBar();
+}
+
+function renderCart(){
+  const s = shopById(CART.shopId);
+  if (!s){ closeCart(); return; }
+  const rows = Object.keys(CART.qty).map(id => {
+    const it = itemById(CART.shopId, id); if (!it) return '';
+    return `<div class="crow">
+      <div><div class="n">${esc(it.name)}</div><div class="u">${esc(it.unit||'')} · ₹${it.price} × ${CART.qty[id]}</div></div>
+      <div class="stepper"><button onclick="chg('${s.id}','${id}',-1)">−</button><span>${CART.qty[id]}</span><button onclick="chg('${s.id}','${id}',1)">+</button></div>
+      <div class="p">₹${it.price * CART.qty[id]}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('sheet').innerHTML = `
+    <div class="sheethead"><h2>Cart — ${esc(s.name)}</h2><button onclick="closeCart()">✕ Band karo</button></div>
+    ${rows}
+    <div class="tot"><span>Total</span><span>₹${cartTotal()}</span></div>
+    <div class="formcard">
+      <h3>Aapki details</h3>
+      <label for="c_name">Naam</label><input id="c_name" placeholder="Aapka naam">
+      <label for="c_phone">Phone (10 digit)</label><input id="c_phone" inputmode="numeric" maxlength="10" placeholder="98XXXXXXXX">
+      <label for="c_addr">Address / Gali</label><textarea id="c_addr" rows="2" placeholder="Ghar ka pata"></textarea>
+      <label for="c_note">Kuch aur bolna ho to</label><input id="c_note" placeholder="jaise: sham 7 baje tak bhej dena">
+    </div>
+    <div style="margin:10px 14px; font-size:12px; color:#7a7a7a;">Order seedha <b>${esc(s.name)}</b> ke WhatsApp (${esc(s.whatsapp)}) par jayega. Delivery ${esc(s.area||'')} me.</div>
+    <div class="sendwrap">
+      <button class="sendbtn" onclick="sendOrder()">WhatsApp par order bhejo · ₹${cartTotal()}</button>
+    </div>`;
+}
+
+function sendOrder(){
+  const s = shopById(CART.shopId);
+  const name = document.getElementById('c_name').value.trim();
+  const phone = document.getElementById('c_phone').value.replace(/\D/g,'');
+  const addr = document.getElementById('c_addr').value.trim();
+  const note = document.getElementById('c_note').value.trim();
+  if (!name){ alert('Apna naam likho'); return; }
+  if (phone.length !== 10){ alert('10 digit phone number likho'); return; }
+  const lines = ['नमस्ते, मुझे यह ऑर्डर चाहिए:'];
+  Object.keys(CART.qty).forEach(id => {
+    const it = itemById(CART.shopId, id);
+    lines.push(it.name + ' x ' + CART.qty[id] + ' = ₹' + (it.price * CART.qty[id]));
+  });
+  lines.push('Total: ₹' + cartTotal());
+  lines.push('Naam: ' + name);
+  lines.push('Phone: ' + phone);
+  if (addr) lines.push('Address: ' + addr);
+  if (note) lines.push('Note: ' + note);
+  lines.push('(Bharat247 Market se)');
+  window.open('https://wa.me/91' + s.whatsapp + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+}
+
+async function load(){
+  document.getElementById('app').innerHTML = shell();
+  renderChips();
+  try {
+    const r = await fetch(SB + '/rest/v1/shops?select=*,items(*)&active=eq.true&order=created_at.desc', { headers: H });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    SHOPS = await r.json();
+    SHOPS.forEach(s => { s.items = (s.items || []).sort((a,b) => (a.name||'').localeCompare(b.name||'')); });
+    renderList();
+  } catch (e) {
+    document.getElementById('list').innerHTML = '<div class="err">Data load nahi hua: ' + esc(e.message) + '<br>Internet check karo aur page refresh karo.</div>';
+  }
+}
+
+load();
+</script>
+</body>
+</html>

@@ -61,6 +61,8 @@
   .ownerbar .btns button.alt{background:#fff; color:var(--orange); border:1px solid var(--orange);}
   footer{text-align:center; font-size:11px; color:var(--muted); padding:16px;}
   .backlink{display:block; text-align:center; font-size:12.5px; color:var(--orange); margin:14px 16px; text-decoration:none;}
+  .toast{position:fixed; left:16px; right:16px; bottom:80px; background:#1c1c1c; color:#fff; padding:10px 14px; border-radius:10px; font-size:13px; z-index:99; display:none;}
+  .toast.show{display:block;}
   .okmsg{background:#e9f7ec; border:1px solid #9fd3a8; color:#1b5e20; border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:8px;}
 </style>
 </head>
@@ -71,6 +73,39 @@
 /* ---------- data helpers ---------- */
 const LS_KEY = 'b247_shops_v1';
 const COLORS = ['#e65100','#1b5e20','#1565c0','#6a1b9a','#c62828','#37474f'];
+const SB = 'https://lgqzbuxgshewnrakidfl.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncXpidXhnc2hld25yYWtpZGZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTE0NTQsImV4cCI6MjExMzY4NzQ1NH0.d7Lve7FBq7fLsq5cuJmbi2CNYn1WbibyX3qv0yGxlYI';
+const SB_H = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
+const CATS = ['Kirana','Snacks','Doodh-dahi','Cold drink','Sabzi','Dawa','Ghar ka saman'];
+
+function toast(msg){
+  let t = document.getElementById('toast');
+  if (!t){ t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+async function pushShopToDb(shop){
+  const body = { name: shop.n, owner: shop.o||null, whatsapp: shop.w, area: shop.a||null, pincode: shop.p||null, address: shop.ad||null, upi: shop.u||null, note: shop.d||null, color: shop.c||null };
+  let dbId = shop.dbId;
+  if (dbId){
+    const r = await fetch(SB + '/rest/v1/shops?id=eq.' + dbId, { method:'PATCH', headers:{ ...SB_H, 'Content-Type':'application/json', Prefer:'return=minimal' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('shop update HTTP ' + r.status);
+    const rd = await fetch(SB + '/rest/v1/items?shop_id=eq.' + dbId, { method:'DELETE', headers: SB_H });
+    if (!rd.ok) throw new Error('items delete HTTP ' + rd.status);
+  } else {
+    const r = await fetch(SB + '/rest/v1/shops', { method:'POST', headers:{ ...SB_H, 'Content-Type':'application/json', Prefer:'return=representation' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('shop HTTP ' + r.status + ' ' + (await r.text()).slice(0,120));
+    const rows = await r.json();
+    dbId = rows[0].id;
+  }
+  const items = shop.items.map(it => ({ shop_id: dbId, name: it.n, unit: it.u||null, price: it.p, cat: it.c||'Kirana' }));
+  const ri = await fetch(SB + '/rest/v1/items', { method:'POST', headers:{ ...SB_H, 'Content-Type':'application/json', Prefer:'return=minimal' }, body: JSON.stringify(items) });
+  if (!ri.ok) throw new Error('items HTTP ' + ri.status + ' ' + (await ri.text()).slice(0,120));
+  shop.dbId = dbId;
+  const list = loadShops(); const i = list.findIndex(x => x.id === shop.id);
+  if (i >= 0){ list[i].dbId = dbId; saveShops(list); }
+}
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -166,6 +201,7 @@ function renderHome(){
 
   <div class="wrap">
     <button class="btn btn-ghost btn-sm" onclick="openDemo()">Demo dukaan dekho (Sharma Kirana)</button>
+    <a class="backlink" href="market.html" style="margin-top:12px;">Bharat247 Market dekho — saari dukanein ek jagah →</a>
   </div>
 
   ${listHtml}
@@ -174,11 +210,15 @@ function renderHome(){
 }
 
 function itemRow(it){
-  return `<div class="irow">
+  const cat = it.c || 'Kirana';
+  return `<div class="irow" style="flex-wrap:wrap;">
     <input class="iname" placeholder="Item (Aata 10 kg)" value="${esc(it.n||'')}">
     <input class="iunit" placeholder="Unit" value="${esc(it.u||'')}">
     <input class="iprice" type="number" inputmode="numeric" min="0" placeholder="₹" value="${it.p?esc(it.p):''}">
     <button type="button" class="del" onclick="this.parentNode.remove()">✕</button>
+    <select class="icat" style="flex:1 0 100%; padding:7px; font-size:13px;">
+      ${CATS.map(c => `<option ${c===cat?'selected':''}>${c}</option>`).join('')}
+    </select>
   </div>`;
 }
 function addRow(){
@@ -211,7 +251,8 @@ function saveShop(){
     const n = r.querySelector('.iname').value.trim();
     const u = r.querySelector('.iunit').value.trim();
     const p = Number(r.querySelector('.iprice').value);
-    if (n && p > 0) items.push({ n:n, u:u, p:p });
+    const c = r.querySelector('.icat') ? r.querySelector('.icat').value : 'Kirana';
+    if (n && p > 0) items.push({ n:n, u:u, p:p, c:c });
   });
   if (!items.length){ alert('Kam se kam ek item ka naam aur rate likho'); return; }
 
@@ -228,6 +269,10 @@ function saveShop(){
 
   EDIT_ID = null;
   location.hash = 'shop=' + encodeShop(shop);
+  toast('Dukaan market par bheji ja rahi hai...');
+  pushShopToDb(shop)
+    .then(() => toast('Dukaan Bharat247 Market par live ho gayi ✓'))
+    .catch(e => toast('Market par nahi gayi: ' + e.message + ' — link phir bhi kaam karega'));
 }
 
 function openShop(id){
@@ -271,6 +316,7 @@ function renderShop(shop){
       <button onclick="copyLink()">Link copy karo</button>
       <button class="alt" onclick="shareLink()">WhatsApp par bhejo</button>
       <button class="alt" onclick="startEdit('${esc(shop.id)}')">Edit</button>
+      <button class="alt" onclick="location.href='market.html'">Market</button>
     </div>
   </div>` : ''}
 
