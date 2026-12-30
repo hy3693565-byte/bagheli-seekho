@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#e65100">
+<title>Bharat247 Dukaan — Apni dukaan online karo</title>
+<style>
+  :root{ --cream:#fff7e8; --orange:#e65100; --green:#1b5e20; --dark:#201a12; --line:#f0e2cc; --muted:#8a7a66; }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--cream); color:var(--dark); padding-bottom:90px;}
+  header.top{background:var(--orange); color:var(--cream); padding:18px 16px; text-align:center;}
+  header.top h1{font-size:22px;}
+  header.top p{font-size:13px; opacity:.92; margin-top:4px;}
+  .wrap{margin:12px 16px;}
+  h2{font-size:16px; margin:18px 16px 8px;}
+  .card{background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 16px;}
+  .card h3{font-size:15px; margin-bottom:8px;}
+  label{display:block; font-size:13px; margin:10px 0 4px;}
+  input,textarea,select{width:100%; padding:10px; border-radius:10px; border:1px solid #e2d4bd; font-size:15px; font-family:inherit; background:#fffdf8;}
+  .row2{display:flex; gap:10px;}
+  .row2 > div{flex:1;}
+  .irow{display:flex; gap:6px; margin-bottom:8px; align-items:center;}
+  .irow .iname{flex:2.2; min-width:0;}
+  .irow .iunit{flex:1; min-width:0;}
+  .irow .iprice{flex:1; min-width:0;}
+  .irow .del{flex:0 0 34px; height:38px; border:1px solid #e2d4bd; background:#fff; border-radius:10px; color:#b23b3b; font-size:15px;}
+  .btn{display:block; width:100%; padding:14px; border:0; border-radius:12px; font-size:16px; font-weight:700; font-family:inherit; cursor:pointer;}
+  .btn-primary{background:var(--orange); color:#fff;}
+  .btn-green{background:#25D366; color:#fff;}
+  .btn-ghost{background:#fff; color:var(--orange); border:1px solid var(--orange);}
+  .btn-sm{padding:9px; font-size:14px;}
+  .colors{display:flex; gap:10px; margin-top:6px;}
+  .swatch{width:32px; height:32px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px #d8c7ad;}
+  .swatch.on{box-shadow:0 0 0 3px var(--dark);}
+  .hint{font-size:12px; color:var(--muted); margin-top:4px;}
+  .linkbox{word-break:break-all; background:#fffdf8; border:1px dashed var(--orange); border-radius:10px; padding:10px; font-size:12.5px; margin:8px 0; max-height:58px; overflow:auto;}
+  .shoplist .sh{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line);}
+  .shoplist .sh:last-child{border-bottom:0;}
+  .shoplist .sh b{font-size:14px;}
+  .shoplist .sh small{display:block; color:var(--muted); font-size:12px;}
+  .shoplist button{padding:7px 10px; border-radius:8px; border:1px solid var(--orange); background:#fff; color:var(--orange); font-size:12px; font-family:inherit;}
+  /* shop page */
+  .shophead{padding:20px 16px; text-align:center; color:#fff;}
+  .shophead h1{font-size:23px;}
+  .shophead p{font-size:13px; opacity:.95; margin-top:5px;}
+  .shopmeta{margin:12px 16px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.6;}
+  .item{display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; margin:8px 16px; padding:12px; border-radius:12px; border:1px solid var(--line);}
+  .item .name{font-weight:600; font-size:15px;}
+  .item .unit{font-size:12px; color:var(--muted);}
+  .item .price{font-weight:700; color:var(--green); font-size:15px; min-width:52px; text-align:right;}
+  .qty{display:flex; align-items:center; gap:8px;}
+  .qty button{width:30px; height:30px; border-radius:8px; border:1px solid var(--orange); background:#fff; color:var(--orange); font-size:18px; font-weight:700;}
+  .qty span{min-width:20px; text-align:center; font-weight:700;}
+  .total{display:flex; justify-content:space-between; font-weight:700; margin:14px 16px 0; font-size:16px;}
+  .send{position:fixed; left:0; right:0; bottom:0; padding:10px 16px 12px; background:#fff; border-top:1px solid var(--line);}
+  .send small{display:block; text-align:center; color:var(--muted); font-size:11px; margin-top:6px;}
+  .ownerbar{margin:12px 16px; background:#fffbe9; border:1px solid #e8cf8a; border-radius:12px; padding:10px 12px; font-size:12.5px;}
+  .ownerbar .btns{display:flex; gap:8px; margin-top:8px;}
+  .ownerbar .btns button{flex:1; padding:8px; border-radius:8px; border:0; background:var(--orange); color:#fff; font-size:13px; font-weight:600; font-family:inherit;}
+  .ownerbar .btns button.alt{background:#fff; color:var(--orange); border:1px solid var(--orange);}
+  footer{text-align:center; font-size:11px; color:var(--muted); padding:16px;}
+  .backlink{display:block; text-align:center; font-size:12.5px; color:var(--orange); margin:14px 16px; text-decoration:none;}
+  .okmsg{background:#e9f7ec; border:1px solid #9fd3a8; color:#1b5e20; border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:8px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------- data helpers ---------- */
+const LS_KEY = 'b247_shops_v1';
+const COLORS = ['#e65100','#1b5e20','#1565c0','#6a1b9a','#c62828','#37474f'];
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function encodeShop(o){
+  const bytes = new TextEncoder().encode(JSON.stringify(o));
+  let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodeShop(s){
+  s = s.replace(/-/g,'+').replace(/_/g,'/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function loadShops(){ try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch(e){ return []; } }
+function saveShops(list){ localStorage.setItem(LS_KEY, JSON.stringify(list)); }
+function shopLink(shop){ return location.href.split('#')[0] + '#shop=' + encodeShop(shop); }
+
+/* ---------- state ---------- */
+let EDIT_ID = null;
+let SHOP = null;
+let QTY = {};
+
+/* ---------- home / register ---------- */
+function renderHome(){
+  document.title = 'Bharat247 Dukaan — Apni dukaan online karo';
+  const shops = loadShops();
+  const editing = EDIT_ID ? shops.find(s => s.id === EDIT_ID) : null;
+  const c = editing ? (editing.c || COLORS[0]) : COLORS[0];
+
+  const listHtml = shops.length ? `
+    <h2>Meri dukanein (is phone par)</h2>
+    <div class="card shoplist">
+      ${shops.map(s => `<div class="sh">
+        <div><b>${esc(s.n)}</b><small>${esc(s.a||'')} ${s.p?'· '+esc(s.p):''} · ${s.items.length} item</small></div>
+        <div style="display:flex; gap:6px;">
+          <button onclick="openShop('${s.id}')">Kholo</button>
+          <button onclick="startEdit('${s.id}')">Edit</button>
+        </div>
+      </div>`).join('')}
+    </div>` : '';
+
+  document.getElementById('app').innerHTML = `
+  <header class="top">
+    <h1>Bharat247 Dukaan</h1>
+    <p>Apni dukaan 2 minute me online karo — order seedha aapke WhatsApp par</p>
+  </header>
+
+  <div class="card">
+    <h3>${editing ? 'Dukaan edit karo' : 'Apni dukaan register karo'}</h3>
+    <label for="f_name">Dukaan ka naam *</label>
+    <input id="f_name" placeholder="jaise: Sharma Kirana Store" value="${editing?esc(editing.n):''}">
+    <label for="f_owner">Malik ka naam</label>
+    <input id="f_owner" placeholder="Aapka naam" value="${editing?esc(editing.o||''):''}">
+    <div class="row2">
+      <div>
+        <label for="f_wa">WhatsApp number *</label>
+        <input id="f_wa" inputmode="numeric" maxlength="10" placeholder="98XXXXXXXX" value="${editing?esc(editing.w||''):''}">
+      </div>
+      <div>
+        <label for="f_pin">Pincode</label>
+        <input id="f_pin" inputmode="numeric" maxlength="6" placeholder="486001" value="${editing?esc(editing.p||''):''}">
+      </div>
+    </div>
+    <label for="f_area">Area / Gaon / Mohalla</label>
+    <input id="f_area" placeholder="jaise: Sidhi, Ward 5" value="${editing?esc(editing.a||''):''}">
+    <label for="f_addr">Pura address</label>
+    <textarea id="f_addr" rows="2" placeholder="Dukaan ka pata">${editing?esc(editing.ad||''):''}</textarea>
+    <label for="f_upi">UPI ID (optional)</label>
+    <input id="f_upi" placeholder="jaise: 98XXXXXXXX@upi" value="${editing?esc(editing.u||''):''}">
+    <label for="f_note">Dukaan ki ek line (optional)</label>
+    <input id="f_note" placeholder="jaise: Ghar tak free delivery, 8 baje se 9 baje tak khuli" value="${editing?esc(editing.d||''):''}">
+    <label>Dukaan ka rang</label>
+    <div class="colors" id="colors">
+      ${COLORS.map(col => `<button type="button" class="swatch ${col===c?'on':''}" style="background:${col}" data-col="${col}" onclick="pickColor(this)"></button>`).join('')}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Rate list (kam se kam 1 item)</h3>
+    <div id="itemsEdit">
+      ${(editing && editing.items.length ? editing.items : [{n:'',u:'',p:''}]).map(it => itemRow(it)).join('')}
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="addRow()">+ Naya item jodo</button>
+    <p class="hint">Naam, unit (jaise 1 kg / 500 ml / pack) aur rate likho. Rate 0 ya khali wala item nahi jayega.</p>
+  </div>
+
+  <div class="wrap">
+    <button class="btn btn-primary" onclick="saveShop()">${editing ? 'Badlav save karo' : 'Dukaan online karo'}</button>
+    <p class="hint" style="text-align:center; margin-top:8px;">Save karte hi aapko dukaan ka link milega — usko WhatsApp par bhejo, grahak order kar payenge.</p>
+  </div>
+
+  <div class="wrap">
+    <button class="btn btn-ghost btn-sm" onclick="openDemo()">Demo dukaan dekho (Sharma Kirana)</button>
+  </div>
+
+  ${listHtml}
+
+  <footer>Bharat247 Dukaan · v1.0 · 30 Dec 2026</footer>`;
+}
+
+function itemRow(it){
+  return `<div class="irow">
+    <input class="iname" placeholder="Item (Aata 10 kg)" value="${esc(it.n||'')}">
+    <input class="iunit" placeholder="Unit" value="${esc(it.u||'')}">
+    <input class="iprice" type="number" inputmode="numeric" min="0" placeholder="₹" value="${it.p?esc(it.p):''}">
+    <button type="button" class="del" onclick="this.parentNode.remove()">✕</button>
+  </div>`;
+}
+function addRow(){
+  document.getElementById('itemsEdit').insertAdjacentHTML('beforeend', itemRow({n:'',u:'',p:''}));
+}
+function pickColor(btn){
+  document.querySelectorAll('#colors .swatch').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+function chosenColor(){
+  const on = document.querySelector('#colors .swatch.on');
+  return on ? on.dataset.col : COLORS[0];
+}
+
+function saveShop(){
+  const name = document.getElementById('f_name').value.trim();
+  const wa = document.getElementById('f_wa').value.replace(/\D/g,'');
+  const owner = document.getElementById('f_owner').value.trim();
+  const area = document.getElementById('f_area').value.trim();
+  const pin = document.getElementById('f_pin').value.replace(/\D/g,'');
+  const addr = document.getElementById('f_addr').value.trim();
+  const upi = document.getElementById('f_upi').value.trim();
+  const note = document.getElementById('f_note').value.trim();
+
+  if (!name){ alert('Dukaan ka naam likho'); return; }
+  if (wa.length !== 10){ alert('WhatsApp number 10 digit ka likho (jaise 98XXXXXXXX)'); return; }
+
+  const items = [];
+  document.querySelectorAll('#itemsEdit .irow').forEach(r => {
+    const n = r.querySelector('.iname').value.trim();
+    const u = r.querySelector('.iunit').value.trim();
+    const p = Number(r.querySelector('.iprice').value);
+    if (n && p > 0) items.push({ n:n, u:u, p:p });
+  });
+  if (!items.length){ alert('Kam se kam ek item ka naam aur rate likho'); return; }
+
+  const shop = {
+    id: EDIT_ID || ('s' + Date.now().toString(36) + Math.floor(Math.random()*900+100).toString(36)),
+    n: name, o: owner, w: wa, a: area, p: pin, ad: addr, u: upi, d: note,
+    c: chosenColor(), items: items
+  };
+
+  const list = loadShops();
+  const i = list.findIndex(s => s.id === shop.id);
+  if (i >= 0) list[i] = shop; else list.unshift(shop);
+  saveShops(list);
+
+  EDIT_ID = null;
+  location.hash = 'shop=' + encodeShop(shop);
+}
+
+function openShop(id){
+  const s = loadShops().find(x => x.id === id);
+  if (!s) return;
+  location.hash = 'shop=' + encodeShop(s);
+}
+function startEdit(id){
+  EDIT_ID = id;
+  location.hash = '';
+  renderHome();
+  window.scrollTo(0,0);
+}
+function openDemo(){
+  const demo = { id:'demo', n:'Sharma Kirana Store', o:'Sharma ji', w:'9000000000', a:'Sidhi, Ward 5', p:'486001', ad:'Main Road, Sidhi', u:'', d:'Ghar tak free delivery · 8 baje se 9 baje tak khuli', c:'#e65100',
+    items:[{n:'Aata',u:'10 kg',p:480},{n:'Sarson tel',u:'1 L',p:145},{n:'Cheeni',u:'5 kg',p:230},{n:'Doodh',u:'500 ml',p:30},{n:'Biscuit',u:'pack',p:20}] };
+  location.hash = 'shop=' + encodeShop(demo);
+}
+
+/* ---------- shop page ---------- */
+function renderShop(shop){
+  SHOP = shop;
+  QTY = {};
+  shop.items.forEach((_, i) => QTY[i] = 0);
+  document.title = shop.n + ' — WhatsApp par order karo';
+
+  const color = shop.c || COLORS[0];
+  const owned = loadShops().some(s => s.id === shop.id);
+  const link = shopLink(shop);
+
+  document.getElementById('app').innerHTML = `
+  <header class="shophead" style="background:${esc(color)}">
+    <h1>${esc(shop.n)}</h1>
+    <p>${shop.a ? esc(shop.a) : ''}${shop.d ? ' · ' + esc(shop.d) : ''}</p>
+  </header>
+
+  ${owned ? `<div class="ownerbar">
+    <b>Aapki dukaan ka link —</b> isko WhatsApp par bhejo, grahak isi link se order karenge.
+    <div class="linkbox">${esc(link)}</div>
+    <div class="btns">
+      <button onclick="copyLink()">Link copy karo</button>
+      <button class="alt" onclick="shareLink()">WhatsApp par bhejo</button>
+      <button class="alt" onclick="startEdit('${esc(shop.id)}')">Edit</button>
+    </div>
+  </div>` : ''}
+
+  <div class="shopmeta">
+    ${shop.o ? `<div>Malik: <b>${esc(shop.o)}</b></div>` : ''}
+    ${shop.ad ? `<div>Address: ${esc(shop.ad)}${shop.p ? ' — ' + esc(shop.p) : ''}</div>` : ''}
+    ${shop.u ? `<div>UPI: <b>${esc(shop.u)}</b></div>` : ''}
+    <div>Order aapke WhatsApp par jayega: <b>${esc(shop.w)}</b></div>
+  </div>
+
+  <h2>Rate list</h2>
+  <div id="items"></div>
+
+  <div class="total"><span>Total</span><span id="total">₹0</span></div>
+
+  <div class="card" style="margin-top:12px;">
+    <h3>Aapki details</h3>
+    <label for="c_name">Naam</label>
+    <input id="c_name" placeholder="Aapka naam">
+    <label for="c_phone">Phone (10 digit)</label>
+    <input id="c_phone" inputmode="numeric" maxlength="10" placeholder="98XXXXXXXX">
+    <label for="c_addr">Address / Gali</label>
+    <textarea id="c_addr" rows="2" placeholder="Ghar ka pata"></textarea>
+    <label for="c_note">Kuch aur bolna ho to</label>
+    <input id="c_note" placeholder="jaise: sham 7 baje tak bhej dena">
+  </div>
+
+  <div class="send">
+    <button class="btn btn-green" onclick="sendOrder()">WhatsApp par order bhejo</button>
+    <small>Order seedha ${esc(shop.n)} ke WhatsApp par jayega</small>
+  </div>
+
+  <a class="backlink" href="#" onclick="goHome(); return false;">← Apni dukaan bhi online karo — Bharat247 Dukaan</a>
+  <footer>Bharat247 Dukaan · v1.0 · 30 Dec 2026</footer>`;
+
+  const box = document.getElementById('items');
+  shop.items.forEach((it, i) => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = `<div><div class="name">${esc(it.n)}</div>${it.u ? `<div class="unit">${esc(it.u)}</div>` : ''}</div>
+      <div class="qty"><button onclick="chg(${i},-1)">−</button><span id="q${i}">0</span><button onclick="chg(${i},1)">+</button></div>
+      <div class="price">₹${it.p}</div>`;
+    box.appendChild(d);
+  });
+}
+
+function chg(i, d){
+  QTY[i] = Math.max(0, QTY[i] + d);
+  document.getElementById('q' + i).textContent = QTY[i];
+  let total = 0;
+  SHOP.items.forEach((it, k) => total += it.p * QTY[k]);
+  document.getElementById('total').textContent = '₹' + total;
+}
+
+function sendOrder(){
+  const name = document.getElementById('c_name').value.trim();
+  const phone = document.getElementById('c_phone').value.replace(/\D/g,'');
+  const addr = document.getElementById('c_addr').value.trim();
+  const note = document.getElementById('c_note').value.trim();
+  if (!name){ alert('Apna naam likho'); return; }
+  if (phone.length !== 10){ alert('10 digit phone number likho'); return; }
+
+  let lines = ['नमस्ते, मुझे यह ऑर्डर चाहिए:'];
+  let total = 0, count = 0;
+  SHOP.items.forEach((it, i) => {
+    if (QTY[i] > 0){
+      lines.push(`${it.n} x ${QTY[i]} = ₹${it.p * QTY[i]}`);
+      total += it.p * QTY[i]; count += QTY[i];
+    }
+  });
+  if (!count){ alert('Koi item select karo (plus dabao)'); return; }
+  lines.push('Total: ₹' + total);
+  lines.push('Naam: ' + name);
+  lines.push('Phone: ' + phone);
+  if (addr) lines.push('Address: ' + addr);
+  if (note) lines.push('Note: ' + note);
+  const url = 'https://wa.me/91' + SHOP.w + '?text=' + encodeURIComponent(lines.join('\n'));
+  window.open(url, '_blank');
+}
+
+function copyLink(){
+  const link = shopLink(SHOP);
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(link).then(() => alert('Link copy ho gaya'), () => prompt('Link copy karo:', link));
+  } else {
+    prompt('Link copy karo:', link);
+  }
+}
+function shareLink(){
+  const text = SHOP.n + ' ab online hai! Rate list dekho aur WhatsApp par order karo:\n' + shopLink(SHOP);
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+/* ---------- router ---------- */
+function goHome(){ location.hash = ''; }
+
+function render(){
+  const h = location.hash;
+  if (h.indexOf('#shop=') === 0){
+    let shop = null;
+    try { shop = decodeShop(h.slice(6)); } catch(e){ shop = null; }
+    if (shop && shop.n && shop.items){
+      renderShop(shop);
+      window.scrollTo(0,0);
+      return;
+    }
+    alert('Link adhura hai — dukaan dobara kholo');
+    location.hash = '';
+    return;
+  }
+  renderHome();
+}
+
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
